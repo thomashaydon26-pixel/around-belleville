@@ -18,7 +18,12 @@ if not bad:
     need(len(J['help']['t']) >= 6 and all(x['s'] for x in J['help']['t']), 'a Help topic is empty'); need(len(J['politics']['council']) >= 9 and J['politics']['votes'], 'council is incomplete')
     need(len(J['bus']['pats']) >= 20 and len(J['bus']['stops']) > 150, 'the bus timetable is incomplete'); need({'alerts', 'today', 'bus'} <= set(J['config']), 'config.json is incomplete')
 h = (P / 'index.html').read_text(); need(len(h) > 150000 and all(f'id="{i}"' in h for i in ('nh', 'nb', 'ne', 'np', 'ny', 'nz', 'alb')), 'the page is incomplete')
-for f in re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css|png|svg|webmanifest))"', h): need((P / f).exists(), f'missing file {f}')
+for f in re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css|png|svg|webmanifest))"', h): need((P / f.lstrip('/')).exists(), f'missing file {f}')
+PG = json.loads(re.search(r'id="pages">(.*?)</script>', h, re.S)[1]); xml = (P / 'sitemap.xml').read_text() if (P / 'sitemap.xml').exists() else ''
+for k, v in PG.items():
+    f = P / v[0].strip('/') / 'index.html'; t = f.read_text() if f.exists() else ''; u = f'https://yourbelleville.ca{v[0]}'
+    need(f'<link rel="canonical" href="{u}">' in t and f'<loc>{u}</loc>' in xml and 'noindex' not in t.split('</head>')[0], f'the {k} page is not ready for search engines')
+need('Disallow' not in ((P / 'robots.txt').read_text() if (P / 'robots.txt').exists() else 'Disallow'), 'robots.txt is missing or turns search engines away')
 for i, s in enumerate([x for x in re.findall(r'<script>(.*?)</script>', re.sub(r'<style>.*?</style>', '', h, flags=re.S), re.S)] + [(P / 'visits.js').read_text()]):
     with tempfile.NamedTemporaryFile('w', suffix='.js') as t:
         t.write(s); t.flush(); r = S.run(['node', '--check', t.name], capture_output=True, text=True); need(r.returncode == 0, f'script {i} has an error: ' + r.stderr[-300:])

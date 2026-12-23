@@ -3,3 +3,10 @@ __pycache__/
 node_modules
 .wrangler
 __pycache__
+public/events/
+public/buses/
+public/politics/
+public/safety/
+public/help/
+public/sitemap.xml
+public/robots.txt

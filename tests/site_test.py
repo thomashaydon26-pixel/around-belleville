@@ -28,6 +28,7 @@ def route(r):
         return r.abort()
     if u.startswith(SITE + '/'):
         n = u[len(SITE) + 1:].split('?')[0].split('#')[0] or 'index.html'
+        if n.endswith('/'): n += 'index.html'
         if n == S['fail'] or S['fail'] == 'ALL' and n.endswith('.json'): return r.abort()
         if n == 'config.json': return r.fulfill(body=json.dumps({'bus': W + '/buses.json'} if S['open'] else {}), content_type='application/json')
         if n == 'events.json' and S['events']: return r.fulfill(body=S['events'], content_type='application/json')
@@ -70,6 +71,27 @@ def run(quick):
         every_page(wk, 'Facebook on iPhone (Safari engine)', UA['Facebook on iPhone'][1], UA['Facebook on iPhone'][2], UA['Facebook on iPhone'][0], True, press=True)
         every_page(ch, 'Computer, Chrome engine', 1440, 850); every_page(wk, 'Computer, Safari engine', 1280, 800)
 
+        print('Every tab has its own address')
+        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', events='ne', politics='np', safety='ny', help='nz')
+        now_ = "[location.pathname+location.hash,document.querySelector('nav [aria-current]')?.id,document.title]"
+        for label, b in (('Chrome engine', ch), ('Safari engine', wk)):
+            bad = []
+            for k, v in PG.items():
+                g = page(b, 390, 800, phone=True, at=v[0]); x = g.evaluate(now_)
+                if x != [v[0], ids[k], v[2]] or g.errors or len(g.evaluate(SEEN)) < 400: bad.append((k, x, g.errors))
+                g.reload(); g.wait_for_timeout(900); x = g.evaluate(now_)
+                if x != [v[0], ids[k], v[2]]: bad.append(('reload ' + k, x))
+                g.context.close(); g = page(b, 390, 800, phone=True, at='/?g=test' + v[1]); x = g.evaluate(now_)
+                if x != [v[0], ids[k], v[2]] or g.evaluate('location.search') != '?g=test': bad.append(('old link ' + k, x))
+                g.context.close()
+            check(f'{label}: all six addresses, reloads and older # links open the right tab', not bad, bad)
+            g = page(b, 390, 800, phone=True); trail = []
+            for i in ('ne', 'nb', 'np'): g.click('#' + i); g.wait_for_timeout(500); trail.append(g.evaluate(now_)[:2])
+            g.go_back(); g.wait_for_timeout(500); trail.append(g.evaluate(now_)[:2]); g.go_back(); g.wait_for_timeout(500); trail.append(g.evaluate(now_)[:2])
+            check(f'{label}: tapping tabs changes the address, and Back works', trail == [['/events/', 'ne'], ['/buses/', 'nb'], ['/politics/', 'np'], ['/buses/', 'nb'], ['/events/', 'ne']] and not g.errors, (trail, g.errors)); g.context.close()
+            e = next(e for e in E['events']); g = page(b, 390, 800, phone=True, at='/#event-' + e['id']); a = g.is_visible('#dlg') and g.evaluate(now_)[0]; g.evaluate("document.querySelector('#dlg [data-x]').click()"); g.wait_for_timeout(500); z = g.evaluate(now_)[:2]
+            check(f'{label}: a shared event link opens the event, and closing it leaves you on Events', a == '/events/#event-' + e['id'] and z == ['/events/', 'ne'] and not g.is_visible('#dlg') and not g.errors, (a, z, g.errors)); g.context.close()
+            g = page(b, 390, 800, phone=True, at='/#politics-votes'); a = g.evaluate(now_)[:2]; check(f'{label}: links to one part of Politics still work', a == ['/politics/#politics-votes', 'np'], a); g.context.close()
         print('Help: the emergency numbers')
         for w in (1440, 820, 390):
             g = page(ch, w, 850, phone=w < 500); g.evaluate("document.getElementById('nz').click()"); g.wait_for_timeout(600)

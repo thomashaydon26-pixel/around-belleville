@@ -30,7 +30,7 @@ A plain-language guide to Belleville, Ontario: My Street, Events, Politics and S
 3. In **Actions**, open **Update and deploy** and press **Run workflow**.
 4. For your own domain, add it in **Settings > Pages > Custom domain**, then follow GitHub's steps at the company you bought it from.
 
-The site asks search engines not to list it. When you are ready to launch, delete the line `<meta name="robots" content="noindex">` in `public/index.html`. Until then, anyone with the address can still open it.
+Search engines may list the site. Each tab has its own address (`/events/`, `/buses/`, `/politics/`, `/safety/`, `/help/`) with its own title and description, listed near the top of `public/index.html`. `scripts/make_pages.py` makes those pages, `sitemap.xml` and `robots.txt` on every release. Older links with a `#` still work.
 
 ## Emergency alerts
 

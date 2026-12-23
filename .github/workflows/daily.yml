@@ -34,6 +34,8 @@ jobs:
         run: python scripts/build.py /tmp/keep ${{ github.event_name != 'push' && '--all' || '' }}
       - name: Tell the site where alerts and live buses are
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
+      - name: Make a page for each tab, and the site map for search engines
+        run: python scripts/make_pages.py
       - name: Check the whole site before it goes online
         run: python scripts/check_site.py
       - name: Open every page in real browsers (Chrome's and Safari's engines) before it goes online
