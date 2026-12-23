@@ -24,8 +24,8 @@ jobs:
         with:
           python-version: '3.13'
       - run: python scripts/update_police.py
-      - name: Tell the site where alerts are posted
-        run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json"}' > public/config.json
+      - name: Tell the site where alerts and live buses are
+        run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
