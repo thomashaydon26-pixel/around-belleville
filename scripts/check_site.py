@@ -11,6 +11,9 @@ for f in 'addr ask bus config crime days events help labels map near notices pol
 if not bad:
     need(len(J['addr']['a']) > 300, 'too few streets with addresses'); need(len(J['streets']) > 0, 'no street list')
     need(all(e['v'] in J['events']['venues'] and e['when'] and re.fullmatch(r'\d{4}-\d\d-\d\d', e['when'][0][0]) and re.fullmatch(r'\d\d:\d\d', e['when'][0][1]) for e in J['events']['events']), 'an event is missing its place or date')
+    KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Other'.split('|')
+    odd = {e['cat'] for e in J['events']['events']} - set(KINDS); need(not odd, f'an event has an unknown kind: {odd}')
+    w = (P.parent / 'worker/events.js').read_text(); hh = (P / 'index.html').read_text(); need(all(f"'{k}'" in w and f"'{k}':[" in hh and f'<option>{k.replace("&", "&amp;")}</option>' in hh for k in KINDS), 'the kinds of event do not match between the site, the form and the worker')
     need(len({e['id'] for e in J['events']['events']}) == len(J['events']['events']), 'two events share an id')
     need(len(J['help']['t']) >= 6 and all(x['s'] for x in J['help']['t']), 'a Help topic is empty'); need(len(J['politics']['council']) >= 9 and J['politics']['votes'], 'council is incomplete')
     need(len(J['bus']['pats']) >= 20 and len(J['bus']['stops']) > 150, 'the bus timetable is incomplete'); need({'alerts', 'today', 'bus'} <= set(J['config']), 'config.json is incomplete')

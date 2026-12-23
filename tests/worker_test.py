@@ -50,7 +50,7 @@ def run():
 
     print('The form opens and refuses bad entries')
     s, t, _ = call('/event/open'); check('the form says it is open', s == 200 and json.loads(t) == {'open': True, 'waiting': 0}, t)
-    for k, v, want in (('t', 'ab', 'event name'), ('phone', '123', '10-digit'), ('phone', '613-555-0100', '10-digit'), ('email', 'x', 'email'), ('public', False, 'open to the public'), ('town', 'Toronto', 'town'), ('cat', 'Other', 'kind'),
+    for k, v, want in (('t', 'ab', 'event name'), ('phone', '123', '10-digit'), ('phone', '613-555-0100', '10-digit'), ('email', 'x', 'email'), ('public', False, 'open to the public'), ('town', 'Toronto', 'town'), ('cat', 'Nonsense', 'kind'),
                        ('when', [['2020-01-01', '10:00', None]], 'already passed'), ('when', [[(datetime.date.today() + datetime.timedelta(days=300)).isoformat(), '10:00', None]], 'six months'), ('when', [[d, '18:00', '17:00']], 'end time'), ('when', [[d, '10:00', None]] * 11, 'up to 10'), ('when', 'x', 'date'),
                        ('website2', 'x', 'went wrong'), ('name', 'aaaa', 'full name'), ('d', 'short', 'sentence'), ('org', '', 'organizing'), ('show', {'on': True}, 'which details'),
                        ('link', 'javascript:alert(1)', 'link'), ('link', 'https://a.co/"onmouseover="alert(1)', 'link'), ('link', 'data:text/html,<script>alert(1)</script>', 'link'), ('link', 'https://localhost/x y', 'link')):
@@ -76,6 +76,7 @@ def run():
     call('/stats/event', {'id': r['id'], 'do': 'refuse', 'why': 'Test'}, A)
 
     print('A real event, start to finish')
+    ok['d'] = ('Bring a project and craft with neighbours. ' * 20)[:480].strip() + ' The end.'
     n = len(mails); s, t, _ = call('/event', ok); check('the form is accepted', s == 200 and json.loads(t) == {'ok': 1}, t)
     check('one confirmation email goes to the person', len(mails) == n + 1 and mails[-1]['to'] == ['pat@example.com'] and mails[-1]['from'].endswith('<events@yourbelleville.ca>'), mails[-1:])
     check('nothing is public before they confirm', call('/events/added.json')[1] == '[]' and json.loads(call('/event/open')[1])['waiting'] == 0)
@@ -91,6 +92,7 @@ def run():
     check('still waiting after those tries', json.loads(call('/event/open')[1])['waiting'] == 1)
     n = len(mails); check('the owner approves it', call('/stats/event', {'id': r['id'], 'do': 'approve'}, A)[0] == 200)
     L = json.loads(call('/events/added.json')[1]); check('now it is public', len(L) == 1 and L[0]['t'] == 'Winter Craft Night' and L[0]['org'] == 'Quinte Crafters', L)
+    check('a long description comes through whole', L[0]['d'] == ok['d'] and len(ok['d']) > 450, (len(L[0]['d']), len(ok['d'])))
     check('only the contact detail they chose is public', L[0]['pc'] == {'email': 'pat@example.com'} and '555' not in json.dumps(L) and 'Pat Example' not in json.dumps(L), L)
     check('they are emailed, with a private link to take it down', len(mails) == n + 1 and '/event/remove?id=' in mails[-1]['text'], mails[-1:])
     rm = re.search(r'/event/remove\?id=\w+&k=\w+', mails[-1]['text'])[0]

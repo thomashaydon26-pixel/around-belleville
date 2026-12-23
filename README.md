@@ -98,3 +98,7 @@ Every change and every daily update is tested before it goes online. If a test f
 - `tests/worker_test.py` runs the worker on the test machine with a stand-in for email and the AI. It covers the whole Add an Event flow, bad and hostile entries, the daily limits, what the public can and cannot read, the visit counter and the dashboard password lock.
 
 To run them yourself: `pip install playwright && playwright install chromium webkit`, then `python tests/site_test.py` and `python tests/worker_test.py` (needs Node).
+
+## Kinds of event
+
+Every event in `public/events.json` has one of these as its `cat`, spelled exactly like this: Music & shows, Seasonal & markets, Sports, Kids & family, Art & film, Classes & talks, Clubs & social, Food & drink, Health & outdoors, Community & causes (fundraisers, town meetings, volunteer days, memorials, events run by faith groups), Other (only when nothing else fits). The same list is in `public/index.html`, `worker/events.js` and `scripts/update_events.py`. All eleven may be used, even one with no events yet. `scripts/check_site.py` stops a release if an event uses anything else.

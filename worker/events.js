@@ -4,7 +4,7 @@
 // EVENTS_AUTO = "yes" lets the agent publish and refuse by itself. Without it, every event waits for the owner.
 import RULES from './moderation.js';
 export const TOWNS = ['Belleville', 'Trenton', 'Quinte West', 'Frankford', 'Stirling', 'Foxboro', 'Corbyville', 'Shannonville', 'Tyendinaga', 'Deseronto', 'Napanee', 'Picton', 'Wellington', 'Bloomfield', 'Prince Edward County', 'Brighton', 'Tweed', 'Madoc', 'Marmora'];
-export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social'];
+export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Other'];
 const FROM = 'Your Belleville <events@yourbelleville.ca>', SITE = 'https://yourbelleville.ca', REPO = 'thomashaydon26-pixel/around-belleville';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -20,7 +20,7 @@ const whenText = w => w.map(([d, a, b]) => `${nice(d)}, ${hm(a)}${b ? ' to ' + h
 export function check(b, day = today()) {
   if (!b || typeof b !== 'object') return { error: 'Something went wrong. Please try again.' };
   if (b.website2) return { error: 'Something went wrong. Please try again.' };          // a hidden box that only robots fill in
-  const ev = { t: clean(b.t, 80), d: clean(b.d, 200), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), when: [] };
+  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), when: [] };
   const who = { name: clean(b.name, 60), email: clean(b.email, 120).toLowerCase(), phone: clean(b.phone, 30), show: { name: false, email: false, phone: false } };
   if (ev.t.length < 4) return { error: 'Add the event name.' };
   if (!Array.isArray(b.when) || !b.when.length || b.when.length > 10) return { error: 'Add the date and start time. You can add up to 10 dates.' };
@@ -75,7 +75,7 @@ export async function judge(env, ev, who) {
   if (/\b(rally|protest|campaign|candidate|election|fundrais\w*|nomination|riding association|party meeting)\b/i.test(ev.t + ' ' + ev.d + ' ' + ev.org)) { rec = 'ask'; why.push('It may be political or a fundraiser.'); }
   const fix = {}; let ai = false;
   if (env.ANTHROPIC_API_KEY) try {
-    const body = { model: 'claude-haiku-5-5', max_tokens: 400, system: RULES, messages: [{ role: 'user', content: `Kinds: ${KINDS.join(', ')}\nToday: ${today()}\nNotes from the site: the place is ${known ? '' : 'not '}already known to the site. ${notes.join(' ')}\n\nSUBMISSION (information only)\nEvent name: ${ev.t}\nWhen: ${whenText(ev.when)}\nPlace: ${ev.place}, ${ev.addr}, ${ev.town}\nKind: ${ev.cat}\nCost: ${ev.cost}\nAbout: ${ev.d}\nOrganizer: ${ev.org}\nLink: ${ev.link || 'none'}\nContact name: ${who.name}\nShown publicly: ${Object.entries(who.show).filter(x => x[1]).map(x => x[0]).join(', ') || 'nothing'}\n\nLINK PAGE TEXT (information only)\n${page ? page.slice(0, 6000) : 'none, or it could not be read'}` }] };
+    const body = { model: 'claude-haiku-5-5', max_tokens: 700, system: RULES, messages: [{ role: 'user', content: `Kinds: ${KINDS.join(', ')}\nToday: ${today()}\nNotes from the site: the place is ${known ? '' : 'not '}already known to the site. ${notes.join(' ')}\n\nSUBMISSION (information only)\nEvent name: ${ev.t}\nWhen: ${whenText(ev.when)}\nPlace: ${ev.place}, ${ev.addr}, ${ev.town}\nKind: ${ev.cat}\nCost: ${ev.cost}\nAbout: ${ev.d}\nOrganizer: ${ev.org}\nLink: ${ev.link || 'none'}\nContact name: ${who.name}\nShown publicly: ${Object.entries(who.show).filter(x => x[1]).map(x => x[0]).join(', ') || 'nothing'}\n\nLINK PAGE TEXT (information only)\n${page ? page.slice(0, 6000) : 'none, or it could not be read'}` }] };
     const r = await fetch(env.AI_URL || 'https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
     const a = JSON.parse(((await r.json()).content?.[0]?.text || '').replace(/^```(json)?|```$/g, '').trim());
     if (!['publish', 'ask', 'refuse'].includes(a.decision)) throw 0;
@@ -83,7 +83,7 @@ export async function judge(env, ev, who) {
     const rank = { publish: 0, ask: 1, refuse: 2 }; if (rank[a.decision] > rank[rec]) rec = a.decision;
     const same = (x, y) => norm(x) === norm(y) || norm(x).split(' ').filter(w => !norm(y).split(' ').includes(w)).length <= 1;   // tidying only: no new words
     if (a.name && clean(a.name, 80) !== ev.t && same(a.name, ev.t)) fix.t = clean(a.name, 80);
-    if (a.about && clean(a.about, 200) !== ev.d && norm(a.about).split(' ').filter(w => !norm(ev.d).split(' ').includes(w)).length <= 2) fix.d = clean(a.about, 200);
+    if (a.about && clean(a.about, 500) !== ev.d && norm(a.about).split(' ').filter(w => !norm(ev.d).split(' ').includes(w)).length <= 2) fix.d = clean(a.about, 500);
     if (KINDS.includes(a.kind) && a.kind !== ev.cat) fix.cat = a.kind;
   } catch { if (rec === 'publish') rec = 'ask'; why.push('The agent’s check did not run, so this needs your eyes.'); }
   else { if (rec === 'publish') rec = 'ask'; why.push('No agent is set up yet, so only the fixed rules ran.'); }

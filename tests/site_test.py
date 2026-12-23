@@ -38,6 +38,7 @@ def page(b, w, h, ua=None, phone=False, at='/'):
     c = b.new_context(viewport=dict(width=w, height=h), is_mobile=phone, has_touch=phone, timezone_id='America/Toronto', **({'user_agent': ua} if ua else {}))
     c.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>false})"); g = c.new_page(); g.errors = []
     g.on('pageerror', lambda e: g.errors.append(str(e)[:160])); g.route('**/*', route); g.goto(SITE + at, wait_until='commit'); g.wait_for_timeout(1500); return g
+LONG = ('Bring a game or learn a new one. All ages welcome. ' * 12)[:490].strip() + ' End.'
 TYPE = "v=>{const q=document.getElementById('q');q.value=v;q.dispatchEvent(new Event('input',{bubbles:true}))}"
 WIDE = "document.documentElement.scrollWidth-innerWidth"
 SEEN = "[...document.querySelectorAll('body>.w:not(footer)')].filter(e=>!e.hidden&&e.id!=='alb').map(e=>e.innerText).join(' ')"
@@ -89,20 +90,22 @@ def run(quick):
         check('no errors along the way', not g.errors, g.errors); g.context.close()
         S['hits'].clear(); g = page(ch, 390, 800, phone=True, at='/?count=off'); g.evaluate("document.getElementById('ne').click()"); g.wait_for_timeout(300); g.evaluate("dispatchEvent(new Event('pagehide'))"); g.wait_for_timeout(200)
         check('“Don’t count my visits” is respected', not S['hits'], S['hits']); g.context.close()
+        g = page(ch, 390, 800, phone=True, at='/#all-events'); form = g.evaluate("[...document.querySelectorAll('#ae_c option')].map(o=>o.textContent).slice(1).sort().join()"); tiles = g.evaluate("[...document.querySelectorAll('#cats button')].map(b=>b.dataset.c).filter(Boolean).sort().join()")
+        check('the kinds of event in the form match the tiles, with Other as a choice', form == tiles and 'Other' in form and form.count(',') == 10, (form, tiles)); g.context.close()
 
         print('Add an Event')
         S['open'] = True
         for label, b, w in (('phone', ch, 390), ('computer', ch, 1280), ('iPhone engine', wk, 390)):
             g = page(b, w, 900, phone=w < 500, at='/#all-events'); S['sent'].clear()
             ok = g.is_visible('#aeb'); g.click('#aeb'); g.wait_for_timeout(300); g.click('#aes'); a = g.inner_text('#aem'); near = g.evaluate("(m=>m.previousElementSibling.id==='ae_t'&&document.getElementById('ae_t').getAttribute('aria-invalid')==='true'&&m.getBoundingClientRect().bottom<innerHeight&&m.getBoundingClientRect().top>0)(document.getElementById('aem'))")
-            g.fill('#ae_t', 'Neighbourhood Board Game Night'); g.fill('#aew input[type=date]', d); g.fill('#aew input[type=time] >> nth=0', '18:30'); g.select_option('#ae_c', 'Clubs & social'); g.fill('#ae_d', 'Bring a game or learn a new one. All ages welcome.'); g.check('#ae_f')
+            g.fill('#ae_t', 'Neighbourhood Board Game Night'); g.fill('#aew input[type=date]', d); g.fill('#aew input[type=time] >> nth=0', '18:30'); g.select_option('#ae_c', 'Clubs & social'); g.fill('#ae_d', LONG); g.check('#ae_f')
             g.fill('#ae_v', 'Quinte Arts Council'); g.fill('#ae_a', '36 Bridge St E'); g.fill('#ae_o', 'Eastside Neighbours'); g.fill('#ae_n', 'Sam Tester'); g.fill('#ae_e', 'sam@example.com'); g.fill('#ae_h', '613 555 0142')
             g.click('#aes'); c = g.inner_text('#aem'); g.check('input[name=ae_s][value="1"]'); g.click('#aes'); e = g.inner_text('#aem'); g.check('#ae_sp'); g.check('#ae_k'); wide = g.evaluate(WIDE)
             note = g.locator('.aep').count() == 1 and 'deleted 30 days after' in g.locator('.aep').text_content(); g.click('#aes'); g.wait_for_timeout(700); s = S['sent'][-1] if S['sent'] else {}
             check(f'{label}: the button shows and the form guides the person step by step', ok and 'event name' in a and 'open to the public' in c and 'which details' in e, (ok, a, c, e))
             check(f'{label}: the message shows on screen, right under the box that needs fixing', near)
             check(f'{label}: the privacy note is there and the form fits the screen', note and wide <= 0, (note, wide))
-            check(f'{label}: it sends exactly what was typed, then says to check email', s.get('t') == 'Neighbourhood Board Game Night' and s.get('when') == [[d, '18:30', None]] and s.get('cost') == 'Free' and s.get('show') == {'on': True, 'name': False, 'email': False, 'phone': True} and s.get('website2') == '' and g.is_visible('#aeo') and 'sam@example.com' in g.inner_text('#aeo') and not g.errors, (s, g.errors))
+            check(f'{label}: it sends exactly what was typed, then says to check email', s.get('t') == 'Neighbourhood Board Game Night' and s.get('when') == [[d, '18:30', None]] and s.get('d') == LONG and s.get('cost') == 'Free' and s.get('show') == {'on': True, 'name': False, 'email': False, 'phone': True} and s.get('website2') == '' and g.is_visible('#aeo') and 'sam@example.com' in g.inner_text('#aeo') and not g.errors, (s, g.errors))
             g.context.close()
 
         for label, b in (('phone', ch), ('iPhone engine', wk)):
