@@ -35,10 +35,9 @@ export class Stats {
       return J({ ok: 1 });
     }
     // the dashboard's data, after the password check. Ten wrong tries from one place pause that place until tomorrow or a restart.
-    const ip = req.headers.get('x-from') || '', key = this.env.STATS_KEY || '';
-    if (key.length < 10) return J({ setup: 1 }, 503);
+    const ip = req.headers.get('x-from') || '';
     if ((this.miss.get(ip) || 0) >= 10) return J({ wait: 1 }, 429);
-    if (!await same((req.headers.get('authorization') || '').replace(/^Bearer /, ''), key)) { if (this.miss.size < 5000) this.miss.set(ip, (this.miss.get(ip) || 0) + 1); return J({ wrong: 1 }, 401); }
+    if (req.headers.get('x-right') !== '1') { if (req.headers.get('x-right') === '-') return J({ wrong: 1 }, 401); if (this.miss.size < 5000) this.miss.set(ip, (this.miss.get(ip) || 0) + 1); return J({ wrong: 1 }, 401); }
     this.miss.delete(ip);
     const days = Math.max(1, Math.min(400, +u.searchParams.get('days') || 7));
     const rows = [...this.sql.exec('SELECT t0,t1,n,s,g,d,sec,p,a FROM v WHERE h>=? ORDER BY h DESC LIMIT 40000', Math.floor(now / 36e5) - days * 24).raw()];
@@ -57,6 +56,10 @@ export async function stats(req, env) {
     return new Response(null, { status: r.ok ? 204 : r.status, headers: { 'access-control-allow-origin': o, vary: 'origin' } });
   }
   if (req.method !== 'GET') return new Response('Not allowed', { status: 405 });
-  if (u.pathname === '/stats/data') return box().fetch('https://x/data' + u.search, { headers: { authorization: req.headers.get('authorization') || '', 'x-from': req.headers.get('cf-connecting-ip') || '' } });
+  if (u.pathname === '/stats/data') {
+    const key = (env.STATS_KEY || '').trim(), got = (req.headers.get('authorization') || '').replace(/^Bearer /, '').trim();
+    if (key.length < 10) return J({ setup: key ? 'short' : 'none' }, 503);
+    return box().fetch('https://x/data' + u.search, { headers: { 'x-right': !got ? '-' : await same(got, key) ? '1' : '0', 'x-from': req.headers.get('cf-connecting-ip') || '' } });
+  }
   return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';img-src data:;frame-ancestors 'none';base-uri 'none';form-action 'none'" } });
 }
