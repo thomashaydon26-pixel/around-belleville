@@ -26,6 +26,8 @@ def fetch(url):
     except urllib.error.URLError as e:
         sys.exit(f'STOPPED: the police site did not answer normally ({e}). The live site was not changed.')
 
+LEFT = Path(sys.argv[2]) if sys.argv[1:2] == ['--left'] else None   # where to put what is not an incident, for review_police.py
+if LEFT: del sys.argv[1:3]
 pages = [Path(a).read_text() for a in sys.argv[1:]] or [fetch(FEED), fetch(FEED + '?paged=2')]
 P = []
 for x in pages:
@@ -58,8 +60,21 @@ def place(t):
     if m and street(m[1]): return f'Somewhere on {m[1]}'
     m=re.search(r"city[’']s (east|west|north|south) end|(downtown)",t)
     if m: return 'Downtown' if m[2] else f'{m[1].title()} end'
-I=[];B=[]
+def leftovers(raw):
+    """Headings that are not dated incidents, such as surveys, programs and warnings, with their own words and links."""
+    raw=re.split(r'(?is)<a [^>]*rel="prev"',raw)[0]
+    s=re.split(r'(?is)<h[1-6][^>]*>(.*?)</h[1-6]>',raw);o=[]
+    for h,b in zip(s[1::2],s[2::2]):
+        h=' '.join(html.unescape(re.sub(r'<[^>]+>',' ',h)).split()).strip('*# ')
+        t=html.unescape(re.sub(r'<[^>]+>','',re.sub(r'(?i)<(p|li|br|div)[^>]*>','\n',b)));L=[l.strip() for l in t.splitlines() if l.strip(' *#\t\xa0')]
+        if not L or 'calls for service' in h or re.search(rf'({MR}) \d+',L[0]) and not re.search(r'training|program|event|reminder|recruit',h,re.I): continue
+        k=[u for u in dict.fromkeys(re.findall(r'href="(https://[^"\s<>]+)"',b)) if '//www.bellevilleps.ca/' not in u]   # the police page itself is always linked
+        o.append(dict(head=h,text='\n'.join(L)[:6000],links=k))
+    return o
+I=[];B=[];X=[]
 for p in P:
+    title=html.unescape(p['title']['rendered']).strip()
+    if re.match(rf'({MR}) \d+, \d{{4}}',title): X+=[dict(z,u=p['link'],d=iso(DT.search(title))) for z in leftovers(p['content']['rendered'])]
     if not re.fullmatch(rf'({MR}) \d+, \d{{4}}',html.unescape(p['title']['rendered']).strip()): continue
     h=re.sub(r'(?is)<h[1-6][^>]*>(.*?)</h[1-6]>',lambda m:'\n##'+' '.join(re.sub(r'<[^>]+>',' ',m[1]).split())+'\n',p['content']['rendered']);h=re.sub(r'(?i)<(p|li|br|div)[^>]*>','\n',h)
     t=html.unescape(re.sub(r'<[^>]+>','',h)).split('Previous')[0].split('Back to Briefs')[0]
@@ -70,9 +85,10 @@ for p in P:
     st=[i for i in range(len(ls)-1) if ls[i].startswith('##') and 'calls for service' not in ls[i] and re.search(rf'({MR}) \d+',ls[i+1])]
     if not st and 'calls for service' in t: print('CHECK BY HAND: no incidents found in',p['link'])
     for a,b in zip(st,st[1:]+[len(ls)]):
+        c=next((i for i in range(a+1,b) if ls[i].startswith('##')),b)   # dates after the next heading belong to something else
         head=ls[a].strip('#* ')
         if re.search(r'training|program|event|reminder|recruit',head,re.I): continue
-        body=' '.join(ls[a+1:b]);ds=[iso(x) for x in DT.finditer(body)] or [d];f=DT.search(body)
+        body=' '.join(ls[a+1:b]);ds=[iso(x) for x in DT.finditer(' '.join(ls[a+1:c]))] or [d];f=DT.search(body)
         k=next(((n,i) for r,n,i in KIND if re.search(r,head,re.I)),('Other incident','other'))
         it=dict(d=ds[0],e=max(ds),b=d,u=p['link'])
         # private, or a kind of report this script does not know: count it, show nothing else
@@ -95,4 +111,5 @@ out=json.dumps(dict(checked=today.strftime('%Y-%m-%d'),briefs=B,private=N,items=
 if re.search(r'year-old|charged| he | she |arrested and',out) or not set().union(set(),*map(set,I))<=set('d e b u p k i t w o'.split()):
     sys.exit('STOPPED: report wording got into the output. The live site was not changed.')
 OUT.write_text(out)
+if LEFT: LEFT.write_text(json.dumps(X,ensure_ascii=False)); print(len(X),'other items for review_police.py')
 print(f"{len(B)} briefs, {len(I)} incidents listed, {N['30']} counted only. Newest brief: {B[0]['d']}")

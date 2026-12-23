@@ -27,6 +27,12 @@ Say it in your own words. Do not lift sentences or long phrases from the source.
 Do not reassure people, give opinions, or add advice that is not in the source.
 Reply with one JSON object and nothing else. Its keys must be exactly: %s. Each value is one or two sentences, 25 words at most. Use an empty string if the source does not say."""
 MORE = {'wx': ' This is an official weather notice. Keep words like "possible" and "likely" so nothing sounds more or less certain than it is.',
+        'notice': """ This is from a police news page. Decide if residents can use it, and how.
+"Kind" must be one of these words: survey, meeting, event, volunteer, course (something to join), warning (a scam or safety warning), program (a service people can use), road (a closure), or no. Use "no" for anything about a crime case, a charge, a person police are looking for, an award, a staff change or anything residents cannot use.
+"Title" is a plain title of 7 words or fewer that says what a reader can do or should know, such as Take the Library Survey or Watch for Gift Card Scams, With Main Words Capitalized.
+"One line" is one sentence of 15 words or fewer. "What to do" is the action the source gives, with any phone number, but no web address.
+"When" says when it happens or closes in the source's terms. "Last day" is only a full closing or event date written as YYYY-MM-DD, or an empty string if the source gives no exact date.
+You are not the police: write "Belleville Police ask" or "Belleville Police say".""",
         'news': ' This is a news story. Do not name or describe any private person. Businesses, organizations and elected officials may be named.'}
 def whash(t):
     n = 5381
@@ -56,8 +62,8 @@ def problem(kind, keys, a, source):
         if k in W and k not in s and d not in nums(source): return 'a number that is not in the source'
     if any(d in W and d not in s for d in DAYS): return 'a day or date that is not in the source'
     if re.search(r'\b(safe to|no need to|nothing to worry|don\'t worry|not dangerous)\b', t, re.I): return 'sounds reassuring'
-    if kind == 'news':
-        if SKIP.search(t): return 'a topic we leave out'
+    if kind == 'news' and SKIP.search(t): return 'a topic we leave out'
+    if kind in ('news', 'notice'):
         # eight words in a row that match the story, not counting runs that are mostly names, like a hospital foundation
         run = {tuple(S[i:i + 8]) for i in range(len(S) - 7)}; C = re.findall(r"[A-Za-z0-9']+", t.replace('’', "'"))
         if any(tuple(W[i:i + 8]) in run and sum(c[0].islower() for c in C[i:i + 8]) >= 5 for i in range(len(W) - 7)): return 'copies the story too closely'

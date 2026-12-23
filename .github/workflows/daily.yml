@@ -23,7 +23,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - run: python scripts/update_police.py
+      - run: python scripts/update_police.py --left /tmp/left.json
+      - name: Second look at the police briefs for surveys, programs and warnings
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          curl -fsSL -m 20 https://yourbelleville.ca/notices.json -o /tmp/notices.json || true
+          python scripts/review_police.py /tmp/left.json /tmp/notices.json
       - name: Tell the site where alerts and live buses are
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - uses: actions/configure-pages@v6

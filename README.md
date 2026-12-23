@@ -67,3 +67,7 @@ GitHub pauses scheduled jobs in a public repository after 60 days with no change
 ## Live bus relay (`worker/`)
 A small Cloudflare Worker that reads Belleville Transit's live feed, keeps only Belleville's buses, and passes them to the site at `/buses.json`.
 It is deployed from the `worker` folder. If it stops, the site shows timetable times instead.
+
+## Second look at the police briefs
+`scripts/update_police.py` reads only incidents. `scripts/review_police.py` then looks at everything else in the same briefs, such as surveys, programs and scam warnings, and saves the useful ones to `notices.json`.
+Anything about a case or a person is dropped by a word list before the AI sees it. The run's log lists what was added and what was left out.
