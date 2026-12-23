@@ -12,7 +12,7 @@ O = Path(__file__).resolve().parent.parent / 'public'; SITE = 'https://yourbelle
 TABS = ('nh', 'nb', 'ne', 'np', 'ny', 'nz'); NAMES = dict(nh='My Street', nb='Buses', ne='Events', np='Politics', ny='Safety', nz='Help')
 UA = {'Facebook on Android': ('Mozilla/5.0 (Linux; Android 13; SM-A536W; wv) AppleWebKit/537.36 Version/4.0 Chrome/120 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/500.0;]', 360, 680),
       'Facebook on iPhone': ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS]', 390, 700)}
-fails = []; S = dict(fail=None, events=None, open=False, hits=[], sent=[])
+fails = []; S = dict(fail=None, events=None, open=False, hits=[], sent=[], flaky=0)
 def check(name, ok, got=''):
     print(('  ok    ' if ok else '  FAIL  ') + name + ('' if ok else f'   -> {str(got)[:400]}'), flush=True)
     if not ok: fails.append(name)
@@ -22,6 +22,7 @@ def route(r):
     if u.endswith('/hit'): S['hits'].append(json.loads(r.request.post_data)); return r.fulfill(status=204, headers=cors)
     if u.startswith(W):
         p = u[len(W):].split('?')[0]
+        if p == '/event/open' and S['flaky'] > 0: S['flaky'] -= 1; return r.abort()
         if p == '/event/open': return r.fulfill(body=json.dumps({'open': S['open'], 'waiting': 0}), content_type='application/json', headers=cors)
         if p == '/event' and r.request.method == 'POST': S['sent'].append(json.loads(r.request.post_data)); return r.fulfill(body='{"ok":1}', content_type='application/json', headers=cors)
         return r.abort()
@@ -104,6 +105,9 @@ def run(quick):
             check(f'{label}: it sends exactly what was typed, then says to check email', s.get('t') == 'Neighbourhood Board Game Night' and s.get('when') == [[d, '18:30', None]] and s.get('cost') == 'Free' and s.get('show') == {'on': True, 'name': False, 'email': False, 'phone': True} and s.get('website2') == '' and g.is_visible('#aeo') and 'sam@example.com' in g.inner_text('#aeo') and not g.errors, (s, g.errors))
             g.context.close()
 
+        for label, b in (('phone', ch), ('iPhone engine', wk)):
+            S['flaky'] = 2; g = page(b, 390, 800, phone=True, at='/#all-events'); first = g.is_visible('#aeb'); g.wait_for_timeout(8000)
+            check(f'{label}: the button still appears when the first two checks fail', not first and g.is_visible('#aeb') and not g.errors, (first, g.errors)); g.context.close(); S['flaky'] = 0
         print('A resident’s event with code hidden in it')
         X = '"><img src=x onerror="window.__x=1"><script>window.__x=1</script>'
         E2 = json.loads(json.dumps(E)); E2['events'].append(dict(id='res-test', t='Game Night ' + X, v=next(iter(E['venues'])), cat='Clubs & social', cost='Free ' + X, free=True, d='Bring a game. ' + X, when=[[d, '18:30', None]], inn=None, fam=0, dated=0, note='', url='res-test', src='A resident', also=[], link='https://example.org/"onmouseover="window.__x=1', by='Eastside ' + X, pc={'name': 'Sam ' + X, 'email': 'sam@example.com' + X, 'phone': '613-555-0142' + X})); S['events'] = json.dumps(E2)
