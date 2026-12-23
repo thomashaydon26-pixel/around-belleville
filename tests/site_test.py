@@ -86,12 +86,13 @@ def run(quick):
         S['open'] = True
         for label, b, w in (('phone', ch, 390), ('computer', ch, 1280), ('iPhone engine', wk, 390)):
             g = page(b, w, 900, phone=w < 500, at='/#all-events'); S['sent'].clear()
-            ok = g.is_visible('#aeb'); g.click('#aeb'); g.wait_for_timeout(300); g.click('#aes'); a = g.inner_text('#aem')
+            ok = g.is_visible('#aeb'); g.click('#aeb'); g.wait_for_timeout(300); g.click('#aes'); a = g.inner_text('#aem'); near = g.evaluate("(m=>m.previousElementSibling.id==='ae_t'&&document.getElementById('ae_t').getAttribute('aria-invalid')==='true'&&m.getBoundingClientRect().bottom<innerHeight&&m.getBoundingClientRect().top>0)(document.getElementById('aem'))")
             g.fill('#ae_t', 'Neighbourhood Board Game Night'); g.fill('#aew input[type=date]', d); g.fill('#aew input[type=time] >> nth=0', '18:30'); g.select_option('#ae_c', 'Clubs & social'); g.fill('#ae_d', 'Bring a game or learn a new one. All ages welcome.'); g.check('#ae_f')
             g.fill('#ae_v', 'Quinte Arts Council'); g.fill('#ae_a', '36 Bridge St E'); g.fill('#ae_o', 'Eastside Neighbours'); g.fill('#ae_n', 'Sam Tester'); g.fill('#ae_e', 'sam@example.com'); g.fill('#ae_h', '613 555 0142')
             g.click('#aes'); c = g.inner_text('#aem'); g.check('input[name=ae_s][value="1"]'); g.click('#aes'); e = g.inner_text('#aem'); g.check('#ae_sp'); g.check('#ae_k'); wide = g.evaluate(WIDE)
             note = g.locator('.aep').count() == 1 and 'deleted 30 days after' in g.locator('.aep').text_content(); g.click('#aes'); g.wait_for_timeout(700); s = S['sent'][-1] if S['sent'] else {}
             check(f'{label}: the button shows and the form guides the person step by step', ok and 'event name' in a and 'open to the public' in c and 'which details' in e, (ok, a, c, e))
+            check(f'{label}: the message shows on screen, right under the box that needs fixing', near)
             check(f'{label}: the privacy note is there and the form fits the screen', note and wide <= 0, (note, wide))
             check(f'{label}: it sends exactly what was typed, then says to check email', s.get('t') == 'Neighbourhood Board Game Night' and s.get('when') == [[d, '18:30', None]] and s.get('cost') == 'Free' and s.get('show') == {'on': True, 'name': False, 'email': False, 'phone': True} and s.get('website2') == '' and g.is_visible('#aeo') and 'sam@example.com' in g.inner_text('#aeo') and not g.errors, (s, g.errors))
             g.context.close()
