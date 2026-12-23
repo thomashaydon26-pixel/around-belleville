@@ -16,7 +16,8 @@
 <meta property="og:locale" content="en_CA">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script>/* notes errors for visits.js, so a page that breaks while loading is noticed */window.ybe=[];addEventListener("error",e=>window.ybe.push(e.message||(e.target&&e.target.src?"File did not load: "+e.target.src.split("/").pop().split("?")[0]:"")),true);addEventListener("unhandledrejection",e=>window.ybe.push(e.reason&&(e.reason.message||e.reason)))</script>
+<link rel="stylesheet" href="leaflet.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a20);--ink:light-dark(#12242c,#e8f0f2);--mute:light-dark(#53666f,#9db1ba);--line:light-dark(#d8e1e4,#24383f);--bay:light-dark(#0d5470,#0a3a4e);--brick:light-dark(#b8381f,#ff8a6b);--link:light-dark(#0d5470,#a9d3e2);--hi:light-dark(#0d5470,#f3cf96);--on:light-dark(#fff,#1d0b06);--land:light-dark(#f3f1ec,#15252c);--water:light-dark(#a9d3e2,#0b3f55);--park:light-dark(#d6e5c8,#1b3a2c);--road:light-dark(#fff,#30454e);--case:light-dark(#cfcabf,#30454e);--main:light-dark(#f3cf96,#5d6d70);--hw:light-dark(#dd8f55,#97775c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -475,7 +476,7 @@ body:not(.pp) h1{margin:8px 0 8px}.hw2{margin-top:10px}
 <dialog id="myd" aria-labelledby="myh"></dialog>
 <dialog id="ald" aria-labelledby="alt_"></dialog>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="leaflet.js"></script>
 <script>
 {const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,0),String(d.getDate()).padStart(2,0)].join('-'),dd=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=dd(s);d.setDate(d.getDate()+n);return iso(d)};
