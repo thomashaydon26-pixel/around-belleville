@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '23 */2 * * *'   # every two hours. Cloudflare also starts it, in case GitHub's timer is late.
   workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test alarm
+        type: boolean
+        default: false
 permissions:
   contents: read
   issues: write
@@ -17,3 +22,4 @@ jobs:
       - run: python3 scripts/health.py
         env:
           GH_TOKEN: ${{ github.token }}
+          TEST: ${{ inputs.test }}

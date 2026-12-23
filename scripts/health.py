@@ -6,7 +6,7 @@ Anything that looks wrong is checked a second time a few minutes later, so a sho
 import datetime as D, json, os, re, subprocess as S, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 SITE = 'https://yourbelleville.ca/'; REPO = os.environ.get('GITHUB_REPOSITORY', 'thomashaydon26-pixel/around-belleville'); RAW = f'https://raw.githubusercontent.com/{REPO}/'; BUS = 'https://your-belleville-buses.ryan-c11.workers.dev/'
-OWNER = REPO.split('/')[0]; TITLE = 'Your Belleville needs a look'; NOW = lambda: D.datetime.now(D.timezone.utc)
+TEST = os.environ.get('TEST') == 'true'; OWNER = REPO.split('/')[0]; TITLE = 'Your Belleville needs a look'; NOW = lambda: D.datetime.now(D.timezone.utc)
 def get(u):
     with urllib.request.urlopen(urllib.request.Request(u + ('?' if '?' not in u else '&') + f't={int(time.time())}', headers={'User-Agent': 'YourBelleville-health/1.0', 'Cache-Control': 'no-cache'}), timeout=30) as r: return r.read().decode()
 hours = lambda s: (NOW() - D.datetime.fromisoformat(s.replace('Z', '+00:00'))).total_seconds() / 3600
@@ -45,12 +45,14 @@ def look():
         e = json.loads(get(SITE + 'days.json')).get('gto', '')
         if e and (D.date.fromisoformat(e) - day).days < 21: todo['Garbage days'] = f'The schedule we have ends {e}'
         if (D.date(2027, 12, 23) - day).days < 30: todo['GitHub key in Cloudflare'] = 'It expires December 23, 2027'
-    test('Pages kept by hand', hand); return bad, todo
+    test('Pages kept by hand', hand)
+    if TEST: bad['Alarm test'] = 'This is only a test of the alarm. Nothing is wrong. It will close by itself.'
+    return bad, todo
 def gh(*a): return S.run(['gh', *a, '-R', REPO], capture_output=True, text=True, check=True).stdout
 def main():
     bad, todo = look()
     if bad:
-        print('First look:', bad); time.sleep(0 if '--quick' in sys.argv else 240); again, todo = look(); bad = {k: v for k, v in again.items() if k in bad}
+        print('First look:', bad); time.sleep(0 if TEST or '--quick' in sys.argv else 240); again, todo = look(); bad = {k: v for k, v in again.items() if k in bad}
     print('Problems:', json.dumps(bad, indent=1)); print('To do:', json.dumps(todo, indent=1))
     if '--quick' in sys.argv: return
     old = json.loads(gh('issue', 'list', '--state', 'open', '--search', f'"{TITLE}" in:title', '--json', 'number,body,title')); old = next((i for i in old if i['title'] == TITLE), None)
