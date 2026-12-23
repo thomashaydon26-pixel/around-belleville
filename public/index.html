@@ -156,7 +156,7 @@ body:not(.pp) header{padding-bottom:10px}body:not(.pp) h1{font-size:28px;margin:
 .leaflet-tooltip{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:14px}.leaflet-tooltip::before{display:none}
 </style>
 <div class="w" id="ldv" hidden><section><div class="slh"><h2 id="ldn" tabindex="-1">Needed Soon</h2><button class="more" id="lda" hidden>Clear choice</button></div><p class="ld" id="ldp" aria-live="polite"></p><div id="ldl"></div></section></div>
-<div class="w" id="bpv" hidden><div class="bgr"><div><h2 class="bh_">Bus Map</h2><div id="bmap" role="region" aria-label="Map of city buses"></div></div><div><div id="bmi" aria-live="polite"></div><div id="bmn"></div><section id="bnl"><h2 id="bmh">Next Buses Near You</h2><p class="ld" id="bnn"></p><div id="bml"></div></section><div class="act" style="margin-top:20px"><a href="https://transitapp.com/en/region/belleville/belleville-transit" target="_blank" rel="noopener" id="bma">Plan a trip in the Transit app</a><a href="tel:6139621925">Call Belleville Transit</a></div></div></div></div>
+<div class="w" id="bpv" hidden><div class="bgr"><div><h2 class="bh_">Bus Map</h2><div id="bmap" role="region" aria-label="Map of city buses"></div><p id="bmx" hidden>Buses close together are spread apart so you can tap them. Zoom in to see exactly where they are.</p></div><div><div id="bmi" aria-live="polite"></div><div id="bmn"></div><section id="bnl"><h2 id="bmh">Next Buses Near You</h2><p class="ld" id="bnn"></p><div id="bml"></div></section><div class="act" style="margin-top:20px"><a href="https://transitapp.com/en/region/belleville/belleville-transit" target="_blank" rel="noopener" id="bma">Plan a trip in the Transit app</a><a href="tel:6139621925">Call Belleville Transit</a></div></div></div></div>
 <div class="w" id="gpv" hidden><section><div class="slh"><h2 id="gpn" tabindex="-1"></h2><button id="gpx" hidden>Leave this page</button></div><p class="ld" id="gpp" aria-live="polite"></p><div id="gpl"></div><p id="gpb"><a href="#help">Choose something else</a></p></section></div>
 <div class="w" id="sfv" hidden><section id="snt" hidden><h2>Notices From Police</h2><ul class="op" id="snl"></ul></section>
 <section><div class="slh"><h2 id="sfh2">Latest Reports</h2><button class="more" id="sfc" hidden>Show every kind</button></div><p class="ld" id="sfn" aria-live="polite"></p><div id="sfl"></div><button class="more" id="sfm" hidden></button></section>
@@ -374,6 +374,80 @@ footer p+p,footer>*+p{margin-top:0}
 @media(min-width:1600px){
 #hwe:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));column-gap:28px}
 }
+</style>
+<style>
+/* Your Belleville, polish pass 3 (phone and desktop). Paste as the last style block, just before the "myd" dialog.
+   Look and template unchanged: spacing, alignment, type sizes, contrast and tap sizes only. */
+
+/* ---------- Every page ---------- */
+/* 1. No one-word last lines in text, no lopsided headings */
+p,li,dd,.gl li,.tg_ span{text-wrap:pretty}
+h2,h3,#sh,#th,.tax output{text-wrap:balance}
+/* 2. One "chosen" ring for every tile, inside the tile, so it never runs over its neighbour */
+.ty [aria-pressed=true],#brt [aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 5px #0d5470}
+.ty [aria-pressed=true]:focus-visible,:is(#brt,#sft,#gpt) [aria-pressed=true]:focus-visible{outline-offset:2px}
+/* 3. Fewer near-identical sizes: list titles 18, panel titles 22, nothing under 14 but the council seat names on phones */
+#side h3,#sfl .nw h4,.ph3,.mo h3{font-size:18px}
+#side h2,.cb h2,.gt_{font-size:22px}
+.gr>span,.qp b,.qp em,#ph small,.sn,.leaflet-control-attribution{font-size:14px!important}
+.day>h2 b{font-weight:700}
+/* 4. Links that stand alone get a full-size tap area */
+#hv_ section>p:last-child>a,#sfv section>p>a[href^="#ask"],.sg a,.wy p:last-child>a:only-child{display:inline-flex;align-items:center;min-height:44px}
+#hv_ section>p:last-child{margin-top:4px}
+.cy a{padding:5px 0}
+/* 5. The three dots on "Everything else" were almost invisible */
+path[d^="M6 12h.01"]{stroke-width:3.5;stroke-linecap:round}
+/* 6. Footer: a thin line where it meets a blue page (Help), and the alert example on its own line */
+footer{border-top:1px solid #ffffff2e}
+#alx{display:flex;align-items:center}
+/* 7. Under review / Approved: same rounded buttons as everywhere else */
+.pg .sg{display:flex;flex-wrap:wrap;gap:8px}.pg .sg button{border-radius:8px;font-size:16px}
+/* 8. Big Questions: tiles fit their one or two lines */
+#aq button{min-height:68px;align-items:center}
+
+/* 9. Events: two quiet days side by side no longer stretch the gap between their events */
+.day>div{align-content:start}
+
+/* ---------- Buses ---------- */
+.rb{background:color-mix(in srgb,var(--rc) 96%,#000)}                 /* lifts white on the Sidney red over 4.5:1 */
+#brt{grid-auto-rows:1fr;padding-bottom:4px}
+#brt .off .rb{opacity:1}                                              /* the tile is already dimmed, keep the number readable */
+.bp{position:relative}.bp::after{content:"";position:absolute;inset:-10px -4px}  /* 44px tap area around each bus */
+#bpv{padding-bottom:48px}                                             /* buttons were touching the footer */
+#bpv #bnl h2{font-size:25px;line-height:1.2;letter-spacing:-.01em;padding-bottom:4px}
+#bpv #bmi{display:flow-root;align-content:center}#bpv #bmi .br_:last-child{padding-bottom:0}#bpv #bmi h3+.br_{margin-top:8px}
+#bml>.bs_:last-child:not(section){margin-top:14px}
+@media(min-width:1200px){.bgr{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}#bnl{padding-top:14px}}
+/* next buses in two columns wherever they fit, so on desktop the list ends about where the map ends */
+@media(min-width:1200px),(min-width:701px) and (max-width:900px){
+#bml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin-top:10px}
+#bml>p{grid-column:1/-1}
+#bml .br_{margin-top:0;grid-template-columns:40px minmax(0,1fr);column-gap:10px}
+#bml .rb{min-width:0}
+#bml .bs_ .br_:first-of-type{margin-top:8px}
+}
+
+/* ---------- Desktop ---------- */
+@media(min-width:1001px){
+/* Events: type tiles fill the space beside the calendar */
+#eh{align-items:stretch}#tbox{height:100%;display:flex;flex-direction:column}
+#cats{flex:1;grid-auto-rows:1fr}#cats button{height:auto;min-height:132px}
+/* Safety: "Open the online form" on one line */
+#sfv .op .go2{width:190px}
+}
+
+/* ---------- Phone ---------- */
+@media(max-width:700px){
+/* six menu tabs: line up with the page edges, even gaps, no overlap */
+.top nav a{flex:none;padding:0 1px!important}
+body:not(.pp) h1{margin:8px 0 8px}.hw2{margin-top:10px}
+/* buttons fill the row instead of leaving ragged gaps */
+.act>*{flex:1 1 auto;justify-content:center;text-align:center}.act:has(>:nth-child(4):last-child)>*{flex-basis:40%}
+.cy a{padding:10.5px 0}
+.vf label:not(.ck),.vf select{width:100%}
+.gl li{font-size:15px}
+}
+#bmx{font-size:15px;color:var(--mute);margin-top:6px}#bmx[hidden]{display:none}
 </style>
 <dialog id="myd" aria-labelledby="myh"></dialog>
 <dialog id="ald" aria-labelledby="alt_"></dialog>
@@ -763,7 +837,7 @@ const bload=()=>bload_??=get('bus.json').then(d=>{d.at=d.stops.map(()=>[]);d.pat
   const c=[];for(let k=0;k<n;k+=3)if(!c.length||S[k+1]>c.at(-1)[0]/60)c.push([S[k+1]*60,S[k+2]]);if(c.length>1)c[c.length-1]=[S[n-2]*60,S[n-1]];p.c=c});
   d.run=d.kinds.map(k=>{const m={};for(let i=0;i<k.length;i+=2)(m[k[i]]??=[]).push(k[i+1]);return m});BD=d}).catch(e=>{bload_=null;throw e});
 const bnow=()=>{const o={};for(const x of new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))o[x.type]=x.value;return[`${o.year}-${o.month}-${o.day}`,+o.hour*3600+ +o.minute*60+ +o.second]},
- bday=d=>BD.off.includes(d)?null:BD.run[BD.day[d]]||null,bcut=d=>BD.cut[d]??1e9,bt=m=>{m%=1440;return t12(String(Math.floor(m/60)).padStart(2,0)+':'+String(m%60).padStart(2,0))};
+ bday=d=>BD.off.includes(d)?null:BD.run[BD.day[d]]||null,bcut=d=>BD.cut[d]??1e9,bt=m=>{m%=1440;return t12(String(Math.floor(m/60)).padStart(2,0)+':'+String(m%60).padStart(2,0)).replace(' ','\u00a0')};
 /* the next times at one stop, grouped by route and direction. Yesterday counts too, because the night bus runs past midnight. */
 function bnext(i,n=3){const[t,x]=bnow(),m=Math.floor(x/60),nw=Date.now()/1e3,mid=nw-x,on=lok();let day=t,L=[];
  for(let k=0;k<8&&!L.length;k++){day=add(t,k);for(const[d,o]of k?[[day,0]]:[[t,0],[add(t,-1),1440]]){const R=bday(d);if(!R)continue;for(const[p,off,q]of Array.isArray(i)?i.flatMap(j=>BD.at[j]):BD.at[i])for(const s of R[p]||[]){const v=s+off,b=!k&&on&&LM.get(d+'|'+p+'|'+s);if(v>bcut(d))continue;
@@ -776,7 +850,7 @@ function lmatch(){LM=new Map();for(const b of LV.buses){const d=`${b.d.slice(0,4
 async function lfetch(){if(!lurl||document.hidden)return;try{const x=await fetch(lurl,{cache:'no-store'});if(!x.ok)throw 0;const j=await x.json();if(!(j.at>0)||!Array.isArray(j.buses))throw 0;await bload();LV=j;lmatch()}catch{}if(view_==='home'&&BD){cpaint();if(HA)btile()}if(view_==='buses'&&BD){blist();btick(1)}}
 setInterval(()=>{ln_++;if((view_==='buses')||view_==='home'&&ln_%3===0)lfetch()},2e4);
 const bnear=()=>{const p=HA?.p;if(!p)return[];const S=BD.stops.map((s,i)=>({i,s,d:dist(p,[s[0]/1e5,s[1]/1e5])})).filter(x=>BD.at[x.i].length).sort((a,b)=>a.d-b.d),out=[],seen=new Set();for(const x of S){if(x.d>Math.max(800,S[0].d+1))break;const K=[...new Set(BD.at[x.i].map(a=>BD.pats[a[0]][1]+BD.pats[a[0]][2]))];if(K.some(k=>!seen.has(k))){K.forEach(k=>seen.add(k));out.push(x)}if(out.length===4)break}return out},
- bw=(d,t)=>d===t?'':d===add(t,1)?'Tomorrow ':shrt(d)+', ',btxt=k=>parseInt(k.slice(1,3),16)*.3+parseInt(k.slice(3,5),16)*.59+parseInt(k.slice(5),16)*.11>150?'#12242c':'#fff',
+ bw=(d,t)=>d===t?'':d===add(t,1)?'Tomorrow ':shrt(d)+', ',btxt=k=>[.2126,.7152,.0722].reduce((s,w,i)=>s+w*(parseInt(k.slice(1+i*2,3+i*2),16)/255)**2.2,0)>.21?'#12242c':'#fff',
  bbad=(P,c='')=>{const k=BD.routes[P[0]][1];return`<span class="rb ${c}" style="--rc:${k};--rt:${btxt(k)}">${esc(P[1])}</span>`},
  bold=()=>bnow()[0]>BD.end,bto=P=>P[1]==='N'?'Night bus to '+P[2]:'To '+P[2],
  brows=i=>{const N=bnext(i);return N.g.map(({p,v,l})=>`<div class="br_">${bbad(p)}<div><p>${esc(Array.isArray(i)&&p[2]==='Downtown terminal'?BD.routes[p[0]][2].replace(BD.routes[p[0]][0]+' ','')+' loop':bto(p))}</p><p><b style="color:var(--ink)">${bw(N.day,N.t)}${bt(v[0])}</b>${v.length>1?', then '+v.slice(1).map(bt).join(' and '):''}</p>${l[0]!=null?`<p class="lv_">Live, ${late_(l[0])}</p>`:''}</div></div>`).join('')||'<p>No buses are listed for this stop in the next week.</p>'};
@@ -799,12 +873,14 @@ const bcity=()=>{const S=BD.stops.filter((x,i)=>BD.at[i].length);BM.invalidateSi
 /* where each bus should be right now */
 function bpos(){const[t,x]=bnow(),O=[];for(const[d,o]of[[t,0],[add(t,-1),86400]]){const R=bday(d);if(!R)continue;for(const p in R){const P=BD.pats[p],C=P.c,end=C.at(-1)[0];for(const s of R[p]){const e=x+o-s*60;if(e<0||e>end||x+o>bcut(d)*60)continue;let i=0;while(i<C.length-2&&C[i+1][0]<=e)i++;const[a,b]=[C[i],C[i+1]],m=a[1]+(b[1]-a[1])*(e-a[0])/((b[0]-a[0])||1),H=BD.shapes[P[3]];let j=0;while(j<H.length-2&&H[j+1][2]<=m)j++;const u=H[j],w=H[j+1],f=Math.max(0,Math.min(1,(m-u[2])/((w[2]-u[2])||1)));
   O.push({id:d+'|'+p+'|'+s,P,s,e,ll:[(u[0]+(w[0]-u[0])*f)/1e5,(u[1]+(w[1]-u[1])*f)/1e5]})}}}return O}
-function binfo(B){const on=lok();if(!bsel){$('bmi').innerHTML=on&&B.length?`<p><b>${B.length} bus${B.length===1?' is':'es are'} reporting live.</b> Tap a bus to see its next stop, or zoom in and tap a stop.</p>`:B.length?`<p><b>${B.length} bus${B.length===1?'':'es'} should be out now.</b> Tap a bus, or zoom in and tap a stop.</p>`:(()=>{const[t]=bnow();return`<p><b>No buses are scheduled right now.</b>${bday(t)?'':' There is no city bus service today.'} You can still tap a stop to see its next times.</p>`})();return}
+function binfo(B){const on=lok();if(!bsel){$('bmi').innerHTML=on&&B.length?`<p><b>${B.length} bus${B.length===1?' is':'es are'} reporting live.</b> Tap a bus to see its next stop, or zoom in and tap a stop.</p>`:B.length?`<p><b>${B.length} bus${B.length===1?'':'es'} should be out now.</b> Tap a bus, or zoom in and tap a stop.</p>`:(()=>{const[t]=bnow();return`<p><b>${brt_===''?'No buses are scheduled right now.':'No buses are out on this route right now.'}</b>${bday(t)?'':' There is no city bus service today.'} You can still tap a stop to see its next times.</p>`})();return}
  if(bsel.stop!=null){$('bmi').innerHTML=`<h3 style="font-size:18px">${esc(BD.stops[bsel.stop][2])}</h3>${brows(bsel.stop)}`;return}
  const b=B.find(x=>x.id===bsel.bus);if(!b){bsel=null;bdraw();return binfo(B)}const S=b.P[4];if(b.tm){const[q,z]=[...b.tm][0]||[];if(q!=null){const m=Math.floor(z/60-(Date.now()/1e3-bnow()[1])/60),dl=Math.round(z/60-(Date.now()/1e3-bnow()[1])/60-(b.s+S[q*3+1])%1440);$('bmi').innerHTML=`<div class="br_" style="margin:0">${bbad(b.P)}<div><p><b>${esc(bto(b.P))}</b></p><p>Next stop: ${esc(BD.stops[S[q*3]][2])}, about ${bt(m)}</p><p class="lv_">Live, ${late_(dl)}</p></div></div>`;return}}let k=0;while(k<S.length-3&&S[k+1]*60<b.e)k+=3;$('bmi').innerHTML=`<div class="br_" style="margin:0">${bbad(b.P)}<div><p><b>${esc(bto(b.P))}</b></p><p>Next stop by the timetable: ${esc(BD.stops[S[k]][2])}, ${bt(b.s+S[k+1])}</p></div></div>`}
 function btick(re){if(!BM||!(view_==='buses'))return;const on_=lok();$('bmm').innerHTML=on_?`<b class="lv_">Live bus locations.</b> Updated ${Math.max(0,Math.round(Date.now()/1e3-LV.at))} seconds ago.`:'<b>By the timetable, not live.</b> This is where buses should be.';const rt=brt_,B=(on_?[...LM.values()]:bpos()).filter(b=>!rt||b.P[0]===+rt),on=new Set(B.map(b=>b.id));{const A=on_?[...LM.values()]:bpos(),h=A.map(b=>b.P[0]).sort().join()+brt_;if(h!==btick.r){btick.r=h;const f=document.activeElement?.dataset?.r;broutes(A);if(f!=null)$('brt').querySelector(`[data-r="${f}"]`)?.focus({preventScroll:true})}}for(const k in bmkr)if(!on.has(k)){bmkr[k].remove();delete bmkr[k]}
- for(const b of B){let m=bmkr[b.id];if(!m){m=bmkr[b.id]=L.marker(b.ll,{alt:`${bto(b.P)}, route ${b.P[1]}, ${on_?'live':'scheduled'} position`,zIndexOffset:500,icon:L.divIcon({className:'',html:bbad(b.P,'bp'),iconSize:[40,28]})}).on('click',()=>{bsel={bus:b.id};bdraw();btick(1);bsee()}).addTo(BM)}else m.setLatLng(b.ll);m.getElement()?.firstElementChild.classList.toggle('on',bsel?.bus===b.id)}
+ for(const b of B){let m=bmkr[b.id];if(!m){m=bmkr[b.id]=L.marker(b.ll,{alt:`${bto(b.P)}, route ${b.P[1]}, ${on_?'live':'scheduled'} position`,zIndexOffset:500,icon:L.divIcon({className:'',html:bbad(b.P,'bp'),iconSize:[40,28]})}).on('click',()=>{bsel={bus:b.id};bdraw();btick(1);bsee()}).addTo(BM)}else m.setLatLng(b.ll);m.getElement()?.firstElementChild.classList.toggle('on',bsel?.bus===b.id);m.setZIndexOffset(bsel?.bus===b.id?900:500)}bspread();
  const k=Math.floor(Date.now()/6e4);if(re||k!==btick.k||bsel?.bus){const h=JSON.stringify([bsel,k,B.length,on_]);if(h!==btick.h||bsel?.bus){binfo(B);btick.h=h}if(k!==btick.k){btick.k=k;blist()}}}
+/* buses drawn on top of each other are nudged apart just enough to read. Zooming in removes the nudge. */
+const bspread=()=>{if(!BM)return;const A=Object.values(bmkr).map(m=>({m,p:BM.latLngToContainerPoint(m.getLatLng())})).map(o=>({m:o.m,x0:o.p.x,y0:o.p.y,x:o.p.x,y:o.p.y}));for(let n=0;n<20;n++)for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j],dx=b.x-a.x,dy=b.y-a.y,u=43-Math.abs(dx),v=31-Math.abs(dy);if(u<=0||v<=0)continue;if(u<v){const s=(dx<0?-1:1)*u/2;a.x-=s;b.x+=s}else{const s=(dy<0?-1:1)*v/2;a.y-=s;b.y+=s}}$('bmx').hidden=!A.some(o=>Math.hypot(o.x-o.x0,o.y-o.y0)>8);for(const o of A){const e=o.m.getElement()?.firstElementChild;if(e)e.style.translate=`${Math.round(o.x-o.x0)}px ${Math.round(o.y-o.y0)}px`}};
 const bsee=()=>$('bmi').scrollIntoView({block:'nearest',behavior:bcalm?'auto':'smooth'});
 function bdraw(){bln.clearLayers();const rt=brt_,rn=BM.br_,z=BM.getZoom(),sel=bsel?.bus?BD.pats[+bsel.bus.split('|')[1]]:null,seen=new Set(),ST=new Set();
  BD.pats.forEach(P=>{if(sel?P!==sel:rt!==''&&P[0]!==+rt)return;for(let k=0;k<P[4].length;k+=3)ST.add(P[4][k]);if((rt!==''||sel)&&!seen.has(P[3])){seen.add(P[3]);bln.addLayer(L.polyline(BD.shapes[P[3]].map(x=>[x[0]/1e5,x[1]/1e5]),{renderer:rn,interactive:false,color:BD.routes[P[0]][1],weight:5,opacity:.8}))}});
@@ -812,7 +888,7 @@ function bdraw(){bln.clearLayers();const rt=brt_,rn=BM.br_,z=BM.getZoom(),sel=bs
  if(HA)bln.addLayer(L.circleMarker(HA.p,{renderer:rn,interactive:false,radius:8,color:'#fff',weight:3,fillColor:'#12242c',fillOpacity:1}));bdraw.S=[...ST]}
 async function bmap(){try{await geo()}catch{$('bmap').textContent='The map could not load. The times above still work.';return}if(view_!=='buses')return;
  if(!BM){[BM,bmk]=base('bmap',11,[44.175,-77.385],12.5);BM.br_=L.canvas({padding:.3});bln=L.layerGroup().addTo(BM);bcity();
-  BM.on('zoomend',bdraw);BM.on('click',e=>{const q=e.containerPoint;let n=30,h=null;for(const i of BM.getZoom()>=13.5?bdraw.S:[]){const d=BM.latLngToContainerPoint([BD.stops[i][0]/1e5,BD.stops[i][1]/1e5]).distanceTo(q);if(d<n&&BD.at[i].length){n=d;h=i}}bsel=h==null?null:{stop:h};bdraw();btick(1);if(bsel)bsee()})}
+  BM.on('zoomend',()=>{bdraw();bspread()});BM.on('click',e=>{const q=e.containerPoint;let n=30,h=null;for(const i of BM.getZoom()>=13.5?bdraw.S:[]){const d=BM.latLngToContainerPoint([BD.stops[i][0]/1e5,BD.stops[i][1]/1e5]).distanceTo(q);if(d<n&&BD.at[i].length){n=d;h=i}}bsel=h==null?null:{stop:h};bdraw();btick(1);if(bsel)bsee()})}
  if(HA&&bhm)BM.setView(HA.p,14,{animate:false});
  BM.invalidateSize();bdraw();btick(1);clearInterval(bti);bti=setInterval(()=>document.hidden||btick(),bcalm?15e3:1e3);if(bhm&&innerWidth<901)$('bnl').scrollIntoView();bhm=false}
 setInterval(()=>{if(!document.hidden&&view_==='home'&&BD){cpaint();if(HA)btile()}},3e4);
