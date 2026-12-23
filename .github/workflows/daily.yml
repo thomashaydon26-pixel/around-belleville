@@ -31,6 +31,13 @@ jobs:
         run: |
           curl -fsSL -m 20 https://yourbelleville.ca/notices.json -o /tmp/notices.json || true
           python scripts/review_police.py /tmp/left.json /tmp/notices.json
+      - name: Copy the latest bus timetable
+        continue-on-error: true
+        run: |
+          curl -fsSL -m 60 https://files.mobilitydatabase.org/mdb-1858/latest.zip -o /tmp/bus.zip
+          mkdir -p /tmp/bus && unzip -oq /tmp/bus.zip -d /tmp/bus
+          python scripts/update_bus.py /tmp/bus public/near.json public/days.json /tmp/bus.json
+          mv /tmp/bus.json public/bus.json
       - name: Tell the site where alerts and live buses are
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - uses: actions/configure-pages@v6
