@@ -2,36 +2,36 @@
  "jobs": {
   "police.json": {
    "name": "Police reports",
-   "good": "2026-12-23T20:20:54Z",
-   "tried": "2026-12-23T20:20:54Z",
+   "good": "2026-12-23T20:25:05Z",
+   "tried": "2026-12-23T20:25:05Z",
    "error": "",
    "note": "",
    "limit": 50
   },
   "notices.json": {
    "name": "Police notices",
-   "good": "2026-12-23T20:20:54Z",
-   "tried": "2026-12-23T20:20:54Z",
+   "good": "2026-12-23T20:25:05Z",
+   "tried": "2026-12-23T20:25:05Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "bus.json": {
    "name": "Bus timetable",
-   "good": "2026-12-23T20:20:54Z",
-   "tried": "2026-12-23T20:20:54Z",
+   "good": "2026-12-23T20:25:05Z",
+   "tried": "2026-12-23T20:25:05Z",
    "error": "",
    "note": "",
    "limit": 170
   },
   "events.json": {
    "name": "Events",
-   "good": "2026-12-23T20:20:54Z",
-   "tried": "2026-12-23T20:20:54Z",
+   "good": "2026-12-23T20:25:05Z",
+   "tried": "2026-12-23T20:25:05Z",
    "error": "",
-   "note": "Last good copy used for Downtown Belleville District (no events found. The page was 13775 characters, titled \"One moment, please...\")",
+   "note": "",
    "limit": 74
   }
  },
- "at": "2026-12-23T20:23:27Z"
+ "at": "2026-12-23T20:25:05Z"
 }
