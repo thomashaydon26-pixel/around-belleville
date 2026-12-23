@@ -63,3 +63,7 @@ GitHub pauses scheduled jobs in a public repository after 60 days with no change
 - Family and partner violence, sexual offences, and reports about children or health are only counted.
 - Reports the script cannot sort are only counted.
 - Nothing older than 30 days is kept. The daily file is not saved in the repository.
+
+## Live bus relay (`worker/`)
+A small Cloudflare Worker that reads Belleville Transit's live feed, keeps only Belleville's buses, and passes them to the site at `/buses.json`.
+It is deployed from the `worker` folder. If it stops, the site shows timetable times instead.
