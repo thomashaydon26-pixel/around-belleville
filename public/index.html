@@ -526,6 +526,11 @@ dialog{max-height:88dvh}dialog :is(h2,h3):focus{outline:0}
 #aew:has(.aer:only-child) .aer button{display:none}#aew:has(.aer:only-child) .aer{grid-template-columns:1.3fr 1fr 1fr}@media(max-width:560px){#aew:has(.aer:only-child) .aer{grid-template-columns:1fr 1fr}}#aew+#aem{margin-top:6px}
 #aef [aria-invalid=true]{border:2px solid var(--brick)!important}#aef :is(input,select,textarea,.ck)+#aem{margin-top:6px}
 #sfv header a[href^="tel:"],header a[href^="tel:"]{display:inline-block;padding:12px 0;margin:-12px 0}.vx summary{min-height:44px;display:inline-flex;align-items:center}
+/* one height for main buttons */
+.hb input,.hb button,#baf .hb button,.more,.op_ button,.act>*,#aeb,#aef .go_{min-height:48px!important}
+#tdnw>#hsb{display:block;margin-top:6px}#tdnw>.tup{margin-top:6px}
+/* Report Something: red for 911, the standard outlined button for the rest */
+#rs .go2 a{background:none;color:var(--ink);border:1px solid var(--line);font-size:16px;font-weight:500;min-height:48px}#rs .go2 a[href="tel:911"]{background:var(--brick);color:var(--on);border-color:var(--brick);font-weight:600}
 </style>
 <dialog id="aed" aria-labelledby="aet"><div class="dh"><button type="button" data-x aria-label="Close">×</button><span>Events</span><h2 id="aet">Add an Event</h2></div>
 <form id="aef" novalidate><p style="margin-top:12px">For events open to the public, in Belleville and nearby. We check each one before it is listed.</p>
@@ -833,7 +838,10 @@ function tpaint(){const t=now()[0],W_=TD.weather,ok=W_&&ago(W_.lastUpdated)<6,cc
  const hx=Object.keys(DY?.svc||{}).some(d=>d>=t&&d<=add(t,7)),OD=onday(t),any=OD.x.length||hx;$('tds').hidden=!any;
  $('tds').innerHTML=`${OD.x.length?`<h3>${OD.d===t?'On Today':'On Tomorrow'}</h3>${OD.x.map(({e,w})=>row(e,w,span(w))).join('')}`:''}<div class="od_">${OD.n>OD.x.length?`<button type="button" class="lk" data-od="${OD.d===t?'today':'tomorrow'}">See everything on ${OD.d===t?'today':'tomorrow'}</button>`:''}${hx?'<button type="button" class="lk" id="hsb" aria-haspopup="dialog">City holiday hours</button>':''}</div>`;
  const N_=(TD.news||[]).filter(k=>/^https:\/\//.test(k.u)&&ago(k.at)<96).slice(0,4);$('tdnw').hidden=!N_.length;$('tdl').innerHTML=N_.map(k=>{const d=iso(new Date(k.at));const m_=`<span>${esc(k.t)}</span><small>${esc(k.o)}, ${d===t?'today':d===add(t,-1)?'yesterday':shrt(d)}</small>`;return TD.nws?.[k.u]?`<li><button type="button" aria-haspopup="dialog" data-u="${esc(k.u)}">${m_}</button></li>`:`<li><a href="${esc(k.u)}" ${x_}>${m_}</a></li>`}).join('');document.querySelector('.tdn').hidden=!any&&!N_.length;
- if(ACK)up.push('City emergency alerts '+(ago(ACK)<20?clk(ACK):shrt(iso(new Date(ACK)))));$('tdu').textContent=up.length?'Last updated: '+up.join(', ')+'.'+(ACK&&ago(ACK)>1?' Alerts may be running late, so also check the City’s website.':''):''}
+ if(ACK)up.push('City emergency alerts '+(ago(ACK)<20?clk(ACK):shrt(iso(new Date(ACK)))));$('tdu').textContent=up.length?'Last updated: '+up.join(', ')+'.'+(ACK&&ago(ACK)>1?' Alerts may be running late, so also check the City’s website.':''):'';tdfit()}
+function tdfit(){const n=$('tdnw'),u=$('tdu'),old=n.querySelector('#hsb'),nw=$('tds').querySelector('#hsb');if(old&&nw)old.remove();const h=$('hsb');if(matchMedia('(min-width:1001px)').matches&&!n.hidden){if(h)n.append(h);n.append(u)}else{if(h&&h.parentElement===n)(document.querySelector('#tds .od_')||n).append(h);document.querySelector('.tdn').after(u)}}
+$('tdnw').onclick=e=>{if(e.target.closest('#hsb'))$('tds').onclick(e)};
+addEventListener('resize',()=>{clearTimeout(tdfit.t);tdfit.t=setTimeout(tdfit,200)});
 /* lend a hand: lend.json holds every listing. Dated ones drop off by themselves. */
 let LD=null,lk='';const LC=['#a9d3e2','#cfe0bd','#f3cf96','#f3c9dc','#eadfcb','#d3d7ee','#f2bda9','#cfe0bd'],lload=async()=>LD??=await get('lend.json'),lon=x=>!x.until||x.until>=now()[0],left=x=>{const t=now()[0];return x.until===t?'Last day':x.until===add(t,1)?'Ends tomorrow':'Until '+fmt(x.until,{month:'short',day:'numeric'}).replace('.','')};
 const lcard=x=>`<div class="gc"><div>${x.until?`<p class="tg">${left(x)}</p>`:''}<h3>${esc(x.n)}</h3><p class="og">${esc(x.o)}</p><p>${esc(x.d)}</p><ul>${x.f.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div><div class="bt">${x.call.map(([l,n])=>`<a class="cl" href="tel:${esc(n)}" aria-label="${esc(l)}, ${esc(x.o)}">${esc(l)}</a>`).join('')}${x.web.map(([l,u])=>`<a class="${x.call.length?'wb':'cl'}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(l)}, ${esc(x.n)}">${esc(l)}</a>`).join('')}</div></div>`;
