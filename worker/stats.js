@@ -1,7 +1,7 @@
 // Your Belleville visit counter. It keeps one short row per visit and nothing that says who the visitor is:
 // no name, address, IP address, cookie or lasting ID. The owner reads it at /stats with a password (secret STATS_KEY).
 import page from './stats-page.js';
-import { evInit, evTidy, evHandle, evList } from './events.js';
+import { evInit, evTidy, evHandle, evList, evAll } from './events.js';
 const SITE = /^https?:\/\/(www\.)?yourbelleville\.ca$/;
 export const PAGES = ['My Street', 'Buses', 'Events', 'Politics', 'Safety', 'Help'];
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -43,6 +43,7 @@ export class Stats {
     if (req.headers.get('x-right') !== '1') { if (req.headers.get('x-right') === '-') return J({ wrong: 1 }, 401); if (this.miss.size < 5000) this.miss.set(ip, (this.miss.get(ip) || 0) + 1); return J({ wrong: 1 }, 401); }
     this.miss.delete(ip);
     if (u.pathname === '/ev/act') return evHandle(this, req, u);
+    if (u.pathname === '/export') return J({ at: new Date(now).toISOString(), events: evAll(this.sql) });
     const days = Math.max(1, Math.min(400, +u.searchParams.get('days') || 7));
     const rows = [...this.sql.exec('SELECT t0,t1,n,s,g,d,sec,p,a FROM v WHERE h>=? ORDER BY h DESC LIMIT 40000', Math.floor(now / 36e5) - days * 24).raw()];
     return J({ now: Math.floor(now / 1000), rows, full: rows.length === 40000, ev: { ...evList(this.sql), open: !!this.env.RESEND_KEY, auto: this.env.EVENTS_AUTO === 'yes', agent: !!this.env.ANTHROPIC_API_KEY } });
@@ -60,7 +61,7 @@ async function health() {
 // Handles the visit-counter addresses. Returns undefined for anything else.
 export async function stats(req, env) {
   const u = new URL(req.url), o = req.headers.get('origin') || '';
-  if (!['/hit', '/stats', '/stats/data', '/stats/event'].includes(u.pathname) || !env.STATS) return;
+  if (!['/hit', '/stats', '/stats/data', '/stats/event', '/stats/export'].includes(u.pathname) || !env.STATS) return;
   const box = () => env.STATS.get(env.STATS.idFromName('all'));
   if (u.pathname === '/hit') {
     if (req.method !== 'POST' || !SITE.test(o)) return new Response('Not allowed', { status: 403 });
@@ -77,6 +78,7 @@ export async function stats(req, env) {
     return box().fetch('https://x/ev/act', { method: 'POST', body: b, headers: await right() });
   }
   if (req.method !== 'GET') return new Response('Not allowed', { status: 405 });
+  if (u.pathname === '/stats/export') { if (key.length < 10) return J({ setup: 1 }, 503); return box().fetch('https://x/export', { headers: await right() }); }
   if (u.pathname === '/stats/data') {
     if (key.length < 10) return J({ setup: key ? 'short' : 'none' }, 503);
     const r = await box().fetch('https://x/data' + u.search, { headers: await right() });

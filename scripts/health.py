@@ -50,6 +50,16 @@ def look():
         n = json.loads(get(BUS + 'event/open')).get('waiting', 0)
         if n: todo['Events to review'] = f"{n} event{'s are' if n > 1 else ' is'} waiting for your decision on the visitor dashboard"
     test('Add an Event', review)
+    def locked():
+        try: r = urllib.request.urlopen(urllib.request.Request('http://yourbelleville.ca/', method='HEAD'), timeout=20); plain = r.url.startswith('http://')
+        except Exception: return ''
+        if plain: todo['Enforce HTTPS'] = 'GitHub is not yet sending visitors to the https address by itself. Tick Enforce HTTPS under Settings, Pages when GitHub allows it. Until then the page moves them over'
+    test('Private connection', locked)
+    def release():
+        try: r = json.loads(S.run(['gh', 'run', 'list', '-R', REPO, '--workflow', 'daily.yml', '--limit', '1', '--json', 'conclusion,status,url'], capture_output=True, text=True, check=True).stdout or '[]')
+        except Exception: return ''
+        return f"The latest change or update did not pass its tests, so it is not online. The site still shows the last good version. {r[0]['url']}" if r and r[0]['status'] == 'completed' and r[0]['conclusion'] == 'failure' else ''
+    if os.environ.get('GH_TOKEN'): test('Latest release', release)
     if TEST: bad['Alarm test'] = 'This is only a test of the alarm. Nothing is wrong. It will close by itself.'
     return bad, todo
 def gh(*a): return S.run(['gh', *a, '-R', REPO], capture_output=True, text=True, check=True).stdout

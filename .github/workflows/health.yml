@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: read
 concurrency:
   group: health
 jobs:

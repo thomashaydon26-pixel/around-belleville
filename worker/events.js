@@ -7,7 +7,7 @@ export const TOWNS = ['Belleville', 'Trenton', 'Quinte West', 'Frankford', 'Stir
 export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social'];
 const FROM = 'Your Belleville <events@yourbelleville.ca>', SITE = 'https://yourbelleville.ca', REPO = 'thomashaydon26-pixel/around-belleville';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
-const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const rand = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -38,7 +38,7 @@ export function check(b, day = today()) {
   if (!KINDS.includes(ev.cat)) return { error: 'Choose what kind of event it is.' };
   if (!ev.cost) return { error: 'Say what it costs, or choose Free.' };
   if (ev.d.length < 10) return { error: 'Add a sentence or two about the event.' };
-  if (ev.link && !/^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(ev.link)) return { error: 'The link should start with https:// and be a full web address. You can also leave it empty.' };
+  if (ev.link && (!/^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(ev.link) || /["'`\\]/.test(ev.link))) return { error: 'The link should start with https:// and be a full web address. You can also leave it empty.' };
   if (ev.org.length < 2) return { error: 'Say who is organizing it.' };
   if (who.name.replace(/[^a-z]/gi, '').length < 3 || /^(.)\1+$/i.test(who.name.replace(/\s/g, ''))) return { error: 'Add your full name.' };
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(who.email)) return { error: 'Check your email address.' };
@@ -98,7 +98,7 @@ async function mail(env, to, subject, lines) {
   if (!r.ok) throw Error('mail ' + r.status);
 }
 const start = async (env, w) => { if (!env.GH_TOKEN) return; try { await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${w}/dispatches`, { method: 'POST', headers: { authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'your-belleville' }, body: '{"ref":"main"}', signal: AbortSignal.timeout(15000) }); } catch { } };
-const pageOf = (title, body) => new Response(`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><body style="margin:0;font:18px/1.5 system-ui,sans-serif;color:#12242c;background:#f2f0ea"><div style="background:#0d5470;color:#fff;padding:18px 20px;font-weight:600">Your Belleville</div><div style="max-width:560px;margin:auto;padding:28px 20px"><h1 style="font-size:28px;line-height:1.2;margin:0 0 12px">${esc(title)}</h1>${body}<p><a href="${SITE}/#all-events" style="color:#0d5470">Back to Your Belleville</a></p></div></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } });
+const pageOf = (title, body) => new Response(`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><body style="margin:0;font:18px/1.5 system-ui,sans-serif;color:#12242c;background:#f2f0ea"><div style="background:#0d5470;color:#fff;padding:18px 20px;font-weight:600">Your Belleville</div><div style="max-width:560px;margin:auto;padding:28px 20px"><h1 style="font-size:28px;line-height:1.2;margin:0 0 12px">${esc(title)}</h1>${body}<p><a href="${SITE}/#all-events" style="color:#0d5470">Back to Your Belleville</a></p></div></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';form-action 'self';frame-ancestors 'none';base-uri 'none'" } });
 
 export const evInit = sql => sql.exec('CREATE TABLE IF NOT EXISTS sub(id TEXT PRIMARY KEY,t0 INTEGER,state TEXT,ev TEXT,who TEXT,tok TEXT,ip TEXT,rec TEXT,last TEXT,note TEXT)');
 // Old records are removed: unconfirmed after 2 days, refused after 30 days, everything else 30 days after the event's last date.
@@ -107,6 +107,9 @@ const open = env => !!env.RESEND_KEY;
 const rows = (sql, q, ...a) => [...sql.exec(q, ...a)].map(r => ({ ...r, ev: JSON.parse(r.ev), who: JSON.parse(r.who), rec: r.rec ? JSON.parse(r.rec) : null }));
 const pub = r => ({ id: 'res-' + r.id.slice(0, 10), t: r.ev.t, d: r.ev.d, cat: r.ev.cat, cost: r.ev.cost, place: r.ev.place, addr: r.ev.addr, town: r.ev.town, when: r.ev.when, link: r.ev.link, org: r.ev.org, pc: Object.fromEntries(Object.entries(r.who.show).filter(x => x[1]).map(([k]) => [k, r.who[k]])) });
 export const evList = sql => ({ wait: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='wait' ORDER BY t0"), live: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='live' AND last>=? ORDER BY last", today()) });
+
+// The owner's own copy of every record, for safekeeping. Links and place markers that could unlock a record are left out.
+export const evAll = sql => rows(sql, 'SELECT id,t0,state,ev,who,rec,last,note FROM sub ORDER BY t0');
 
 // Runs inside the visit counter's database object. `me` is that object.
 export async function evHandle(me, req, u) {
@@ -175,7 +178,7 @@ export async function events(req, env) {
   if (p === '/events/added.json' && req.method === 'GET') { const r = await to('/ev/added'); return J(await r.json(), 200, { ...cors, 'cache-control': 'public, max-age=60' }); }
   if (p === '/event') {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
-    if (req.method !== 'POST' || !/^https?:\/\/(www\.)?yourbelleville\.ca$/.test(o) && !env.MAIL_URL) return new Response('Not allowed', { status: 403 });
+    if (req.method !== 'POST' || !/^https?:\/\/(www\.)?yourbelleville\.ca$/.test(o)) return new Response('Not allowed', { status: 403 });
     const b = await req.text(); if (b.length > 6000) return J({ error: 'That is too long.' }, 413, { 'access-control-allow-origin': o });
     const r = await to('/ev/new', { method: 'POST', body: b }); return J(await r.json(), r.status, { 'access-control-allow-origin': o, vary: 'origin' });
   }

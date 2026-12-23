@@ -88,3 +88,13 @@ Residents can send in an event from the Events page. The worker (`worker/events.
 - The rules the agent follows are in `worker/moderation.js`. Edit that text to change them.
 - The form stays hidden until the worker has a secret named `RESEND_KEY` (for sending email). `ANTHROPIC_API_KEY` adds the agent's opinion. A variable `EVENTS_AUTO` set to `yes` lets the agent publish and refuse by itself.
 - Contact details stay in the worker's database, are never put in this repository, and are deleted 30 days after the event.
+
+## Tests
+
+Every change and every daily update is tested before it goes online. If a test fails, nothing is released and the site keeps showing the last good version. The health check then opens an issue.
+
+- `scripts/check_site.py` checks that every data file is complete and every script is valid.
+- `tests/site_test.py` opens every page in Chrome's and Safari's engines, at phone and computer sizes, presses every button, fills in the Add an Event form, plants code inside an event to prove it cannot run, and takes each file away in turn to prove the site stays up. Nothing outside is contacted.
+- `tests/worker_test.py` runs the worker on the test machine with a stand-in for email and the AI. It covers the whole Add an Event flow, bad and hostile entries, the daily limits, what the public can and cannot read, the visit counter and the dashboard password lock.
+
+To run them yourself: `pip install playwright && playwright install chromium webkit`, then `python tests/site_test.py` and `python tests/worker_test.py` (needs Node).

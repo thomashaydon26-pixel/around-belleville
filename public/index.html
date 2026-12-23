@@ -16,6 +16,7 @@
 <meta property="og:locale" content="en_CA">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<script>/* always use the private (https) address */if(location.protocol==="http:"&&/(^|\.)yourbelleville\.ca$/.test(location.hostname))location.replace("https://yourbelleville.ca"+location.pathname+location.search+location.hash)</script>
 <script>/* notes errors for visits.js, so a page that breaks while loading is noticed */window.ybe=[];addEventListener("error",e=>window.ybe.push(e.message||(e.target&&e.target.src?"File did not load: "+e.target.src.split("/").pop().split("?")[0]:"")),true);addEventListener("unhandledrejection",e=>window.ybe.push(e.reason&&(e.reason.message||e.reason)))</script>
 <link rel="stylesheet" href="leaflet.css">
 <style>
@@ -278,7 +279,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(560px,calc(100vw - 24px))
 <p id="fl" hidden>Openings were checked on <span id="fld"></span> against <a href="https://viq.volunteerattract.com/">Volunteer and Information’s listings</a> and each group’s own page. Needs change, so call before you go. This site does not run any of these groups.</p>
 <p id="fb" hidden></p><p id="fz" hidden>Details were checked on <span id="fzd"></span> against each service’s own page, or the guide linked beside it. Hours can change, especially around holidays, so call before you go. This site does not run any of these services.</p>
 <p id="fo" hidden>Last checked <span id="fc"></span>. It does not update by itself. <span id="fs"></span></p>
-<p>Independent project, not affiliated with the City of Belleville or any of these sources. Map contains information licensed under the Open Government Licence – Ontario, and street data from the City of Belleville.</p><p>We count visits and taps to make the site better. No names, addresses or cookies, and we never record which Help topic you open. Your own device remembers the date of your last visit, so we can tell new visits from returning ones. <button id="cto" type="button" style="border:0;background:none;padding:0;min-height:44px;color:#fff;text-decoration:underline;font:inherit;cursor:pointer">Don’t count my visits</button></p></div></details></footer>
+<p>Independent project, not affiliated with the City of Belleville or any of these sources. Map contains information licensed under the Open Government Licence – Ontario, and street data from the City of Belleville.</p><p>We count visits and taps to make the site better. No names, addresses or cookies, and we never record which Help topic you open. Your own device remembers the date of your last visit, so we can tell new visits from returning ones. If you add an event, your contact details are used only for that event and deleted 30 days after it. <button id="cto" type="button" style="border:0;background:none;padding:0;min-height:44px;color:#fff;text-decoration:underline;font:inherit;cursor:pointer">Don’t count my visits</button></p></div></details></footer>
 <style>
 /* Your Belleville, desktop pass 2. Everything is inside min-width queries, so 1000px and narrower
    (tablets and phones, including the 760px layout) is untouched.
@@ -509,7 +510,7 @@ section>h2+.ld{margin-top:2px}#gi li.tap{padding:12px 0}#tds:not(:has(>div+div))
 .ae2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}#aef .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;min-height:44px;padding-top:10px;margin:0}#aef .ck input{width:22px;height:22px;flex:none;margin:1px 0 0}
 #aeh{margin:6px 0 0 32px}#aeh[hidden]{display:none}#aem{color:#b0341a;font-weight:600;margin-top:14px}#aem:empty{display:none}
 #aef .go_{width:100%;min-height:50px;border:0;border-radius:8px;background:var(--brick);color:var(--on);font-weight:600;margin-top:14px;cursor:pointer;font-size:17px}#aef .go_[disabled]{opacity:.6}
-#aef .lk{margin-top:6px}.hp_{position:absolute;left:-9999px}#aeo{padding:20px}#aeo[hidden],#aef[hidden]{display:none}
+#aef .lk{margin-top:6px}.hp_{position:absolute;left:-9999px}.aep{margin-top:6px;font-size:14px;color:var(--mute)}.aep summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}.aep p{margin:0 0 4px}#aeo{padding:20px}#aeo[hidden],#aef[hidden]{display:none}
 @media(max-width:560px){.aer{grid-template-columns:1fr 1fr auto}.aer>label:first-child{grid-column:1/-1}.ae2{grid-template-columns:minmax(0,1fr)}#aeb{width:100%}}
 @media(prefers-color-scheme:dark){#aem{color:#ff9d86}}
 </style>
@@ -532,7 +533,8 @@ section>h2+.ld{margin-top:2px}#gi li.tap{padding:12px 0}#tds:not(:has(>div+div))
 <label for="ae_o">Who is organizing it? <small>A group or a person. This is shown on the event.</small></label><input id="ae_o" maxlength="80" required autocomplete="organization">
 <label for="ae_n">Your name</label><input id="ae_n" maxlength="60" required autocomplete="name">
 <div class="ae2"><div><label for="ae_e">Your email</label><input id="ae_e" type="email" inputmode="email" maxlength="120" required autocomplete="email"></div><div><label for="ae_h">Your phone</label><input id="ae_h" type="tel" inputmode="tel" maxlength="30" required autocomplete="tel"></div></div>
-<p style="margin-top:10px"><small style="color:var(--mute);font-size:14px">We contact you if there is a problem with the event. If we cannot reach you, it comes down. We keep these until 30 days after the event.</small></p>
+<p style="margin-top:10px"><small style="color:var(--mute);font-size:14px">We contact you if there is a problem with the event. If we cannot reach you, it comes down.</small></p>
+<details class="aep"><summary>How your details are used</summary><p>Only for this event. We do not sell or share them, or use them for anything else. They are kept privately and deleted 30 days after the event. Unconfirmed entries are deleted after 2 days. The confirmation email is sent through an email service called Resend.</p></details>
 </fieldset>
 <fieldset><legend>Who can see your contact details?</legend>
 <label class="ck"><input type="radio" name="ae_s" value="0" checked> Only Your Belleville</label>
@@ -927,7 +929,7 @@ const dcut=c=>{$('dv').classList.toggle('cut',c);const n=DL().length;$('dvm').hi
 $('ds').onclick=e=>{const b=e.target.closest('button');if(b&&PD){ds=+b.dataset.s;devs()}};
 const dhot=i=>$('dv').querySelectorAll('.dr').forEach((b,j)=>b.classList.toggle('hot',i===j));
 $('dv').onclick=e=>{const b=e.target.closest('.dr');if(!b||!PM)return;const i=+b.dataset.i,op=b.getAttribute('aria-expanded')!=='true';$('dv').querySelectorAll('.dr').forEach(x=>x.setAttribute('aria-expanded',x===b&&op));dhot(i);PM.setView(DL()[i].c,14);if(PQ.matches)return;const r=$('pmap').getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-80)$('pmap').scrollIntoView({block:'start'})};
-const geo=()=>GG?Promise.resolve():Promise.all([get('map.json'),get('labels.json')]).then(([g,l])=>{GG=g;LAB=l});
+const geo=()=>typeof L==='undefined'?Promise.reject(Error('The map program did not load')):GG?Promise.resolve():Promise.all([get('map.json'),get('labels.json')]).then(([g,l])=>{GG=g;LAB=l});
 function base(id,minZ,ctr,z0){const M=L.map(id,{preferCanvas:true,minZoom:minZ,maxZoom:18,maxBounds:[[43.95,-77.75],[44.4,-77]],zoomSnap:.5,scrollWheelZoom:false}).setView(ctr,z0);M.attributionControl.setPrefix('').addAttribution('© King’s Printer for Ontario · City of Belleville');
  const rn=L.canvas({padding:.3}),ln=k=>L.polyline(GG[k].map(dec),{renderer:rn,interactive:false,lineCap:'round',smoothFactor:.6}),pg=k=>L.polygon(GG[k].map(p=>p.map(dec)),{renderer:rn,interactive:false,stroke:false,fillOpacity:1}),G={};
  for(const k of['water','waterd','parks'])G[k]=pg(k).addTo(M);for(const k of['rural','streets','major','hw'])G[k]=ln(k).addTo(M);const lb=L.layerGroup().addTo(M),out=L.layerGroup().addTo(M);

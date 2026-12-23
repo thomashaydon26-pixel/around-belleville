@@ -15,7 +15,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
@@ -36,6 +36,14 @@ jobs:
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - name: Check the whole site before it goes online
         run: python scripts/check_site.py
+      - name: Open every page in real browsers (Chrome's and Safari's engines) before it goes online
+        run: |
+          pip install -q playwright==1.63.0
+          python -m playwright install --with-deps chromium webkit > /dev/null
+          python tests/site_test.py ${{ github.event_name != 'push' && 'quick' || '' }} || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py quick)
+      - name: Test the event form, visit counter and dashboard code when it has changed
+        if: github.event_name == 'push'
+        run: python tests/worker_test.py
       - name: Save the good copies
         env:
           REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
