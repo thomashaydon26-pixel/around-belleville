@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'police.json'
 FEED = 'https://www.bellevilleps.ca/category/daily-police-brief/feed/'
-AGENT = 'AroundBelleville/1.0 (community site; reads the daily briefs once a day)'
+AGENT = 'YourBelleville/1.0 (community site; reads the daily briefs once a day)'
 
 def fetch(url):
     try:

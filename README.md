@@ -1,4 +1,4 @@
-# Around Belleville
+# Your Belleville
 
 A plain-language guide to Belleville, Ontario: My Street, Events, Politics and Safety.
 

@@ -12,7 +12,7 @@ from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
-UA = {'User-Agent': 'AroundBelleville/1.0 (community site)'}; NOW = D.datetime.now(D.timezone.utc); Z = lambda t: t.astimezone(D.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+UA = {'User-Agent': 'YourBelleville/1.0 (community site)'}; NOW = D.datetime.now(D.timezone.utc); Z = lambda t: t.astimezone(D.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 def get(u, data=None):
     h = dict(UA); h.update({'Content-Type': 'application/json; charset=utf-8'} if data else {})
     return urllib.request.urlopen(urllib.request.Request(u, json.dumps(data).encode() if data else None, h), timeout=25).read().decode('utf8', 'replace')
@@ -25,8 +25,9 @@ def alerts():
     d = json.loads(get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&bbox=-77.40,44.15,-77.37,44.18&limit=50'))
     return dict(at=Z(NOW), list=[f['properties'] for f in d['features'] if 'Belleville' in (f['properties'].get('feature_name_en') or '')])
 def roads():
-    d = json.loads(get('https://gis.belleville.ca/arcgis/rest/services/BV_GIS/Road_Closures/MapServer/0/query?where=1%3D1&outFields=Closure_Type,Street_Name,From_Street,To_Street,Description,Start_Date,End_Date&returnGeometry=false&f=json'))
-    return dict(at=Z(NOW), list=[f['attributes'] for f in d['features']])
+    d = json.loads(get('https://gis.belleville.ca/arcgis/rest/services/BV_GIS/Road_Closures/MapServer/0/query?where=1%3D1&outFields=Closure_Type,Street_Name,From_Street,To_Street,Description,Start_Date,End_Date&returnGeometry=true&outSR=4326&geometryPrecision=5&f=json'))
+    # g is the closed stretch as lat, lon, lat, lon... times 100,000, so the page can say how far away it is
+    return dict(at=Z(NOW), list=[{**f['attributes'], 'g': [[round(v * 1e5) for x, y in p for v in (y, x)] for p in (f.get('geometry') or {}).get('paths', [])]} for f in d['features']])
 def bus():
     q = dict(draw=1, start=0, length=50, order=[dict(column=1, dir='desc')], search=dict(value='', regex=False),
              columns=[dict(data=c, name='', searchable=True, orderable=True, search=dict(value='', regex=False)) for c in ('AppliesTo', 'Message', 'CreateTimeDisplay')], alertCondition=dict(RangeType='0'))
