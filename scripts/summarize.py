@@ -32,7 +32,7 @@ MORE = {'wx': ' This is an official weather notice. Keep words like "possible" a
 "Title" is a plain title of 7 words or fewer that says what a reader can do or should know, such as Take the Library Survey or Watch for Gift Card Scams, With Main Words Capitalized.
 "One line" is one sentence of 15 words or fewer. "What to do" is the action the source gives, with any phone number, but no web address.
 "When" says when it happens or closes in the source's terms. "Last day" is only a full closing or event date written as YYYY-MM-DD, or an empty string if the source gives no exact date.
-You are not the police: write "Belleville Police ask" or "Belleville Police say".""",
+You are not the police: write "Belleville Police ask" or "Belleville Police say" with a small a or s. If there is no real time or date, leave "When" empty.""",
         'news': ' This is a news story. Do not name or describe any private person. Businesses, organizations and elected officials may be named.'}
 def whash(t):
     n = 5381
