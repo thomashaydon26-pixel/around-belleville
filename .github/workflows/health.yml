@@ -1,0 +1,19 @@
+name: Health check
+on:
+  schedule:
+    - cron: '23 */2 * * *'   # every two hours. Cloudflare also starts it, in case GitHub's timer is late.
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: health
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/health.py
+        env:
+          GH_TOKEN: ${{ github.token }}

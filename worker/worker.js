@@ -3,6 +3,7 @@
 // The feed is read at most once every 20 seconds per location, however many people are looking.
 import { stats, Stats } from './stats.js';
 export { Stats };
+const REPO = 'thomashaydon26-pixel/around-belleville';
 const FEED = 'https://metrolinx.tmix.se/gtfs-realtime-belleville/';
 const BOX = [44.05, 44.35, -77.65, -77.15];           // the feed also carries other towns
 const text = new TextDecoder();
@@ -69,7 +70,7 @@ export function notices(b, now) {
   return out;
 }
 export async function build(get = fetch, now = Date.now() / 1000) {
-  const load = async n => { const r = await get(FEED + n + '.pb', { headers: { 'user-agent': 'YourBelleville/1.0 (community site)' } }); if (!r.ok) throw Error(n + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+  const load = async n => { const r = await get(FEED + n + '.pb', { headers: { 'user-agent': 'YourBelleville/1.0 (community site)' }, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Error(n + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
   const [v, t, a] = await Promise.all([load('vehiclepositions'), load('tripupdates').catch(() => null), load('alerts').catch(() => null)]);
   const V = vehicles(v).filter(x => now - x.t < 180), T = t ? times(t, new Set(V.map(x => x.id))) : {};
   return { at: Math.round(now), buses: V.map(({ id, ...x }) => ({ ...x, u: T[id] || [] })), notes: a ? notices(a, now) : [] };
@@ -80,20 +81,27 @@ export default {
     const s = await stats(req, env); if (s) return s;                    // the visit counter
     if (req.method !== 'GET') return new Response('Not allowed', { status: 405 });
     if (new URL(req.url).pathname !== '/buses.json') return new Response('Your Belleville live bus relay', { status: 404 });
-    const key = new Request(new URL('/buses.json', req.url)), kept = await caches.default.match(key);
+    const key = new Request(new URL('/buses.json', req.url)), back = new Request(new URL('/buses-last.json', req.url)), kept = await caches.default.match(key);
     if (kept) return kept;
     try {
       const res = new Response(JSON.stringify(await build()), { headers: { ...head, 'cache-control': 'public, max-age=20' } });
-      ctx.waitUntil(caches.default.put(key, res.clone())); return res;
+      const spare = new Response(res.clone().body, { headers: { ...head, 'cache-control': 'public, max-age=80' } });
+      ctx.waitUntil(Promise.all([caches.default.put(key, res.clone()), caches.default.put(back, spare)])); return res;
     } catch (e) {
+      const last = await caches.default.match(back);                                   // a short hiccup: use the last good answer, up to 80 seconds old
+      if (last) return new Response(last.body, { headers: head });
       const res = new Response('{"at":0,"buses":[],"notes":[]}', { headers: head });   // the site then shows the timetable
       ctx.waitUntil(caches.default.put(key, res.clone())); return res;
     }
   },
-  // Optional: starts the City alert check on time, every 5 minutes. Needs a secret named GH_TOKEN.
+  // Every 5 minutes: starts the City alert check on time. It also starts the health check every 2 hours, and the daily
+  // update if it has not run for 26 hours, because GitHub's own timers can be late or skip. Needs a secret named GH_TOKEN.
   async scheduled(ev, env) {
     if (!env.GH_TOKEN) return;
-    const r = await fetch('https://api.github.com/repos/thomashaydon26-pixel/around-belleville/actions/workflows/alerts.yml/dispatches', { method: 'POST', headers: { authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'your-belleville' }, body: '{"ref":"main"}' });
-    if (!r.ok) throw Error('GitHub said ' + r.status);
+    const start = async w => { const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${w}/dispatches`, { method: 'POST', headers: { authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'your-belleville' }, body: '{"ref":"main"}', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(w + ': GitHub said ' + r.status); };
+    const t = new Date(ev.scheduledTime), m = t.getUTCMinutes(), h = t.getUTCHours(), jobs = [start('alerts.yml')];
+    if (m === 40 && h % 2 === 1) jobs.push(start('health.yml'));
+    if (m === 10 && h % 3 === 0) jobs.push((async () => { let old = 99; try { const s = await (await fetch('https://yourbelleville.ca/status.json?t=' + Date.now(), { signal: AbortSignal.timeout(10000) })).json(); old = (Date.now() - Date.parse(s.at)) / 36e5; } catch { } if (old > 26) await start('daily.yml'); })());
+    const bad = (await Promise.allSettled(jobs)).filter(x => x.status === 'rejected'); if (bad.length) throw Error(bad.map(x => x.reason.message).join('; '));
   },
 };

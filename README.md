@@ -6,13 +6,22 @@ A plain-language guide to Belleville, Ontario: My Street, Events, Politics and S
 
 | Page | Updates |
 | --- | --- |
-| Safety | Every weekday around noon, from the Belleville Police news feed |
+| Buses | Live positions every 20 seconds. The timetable is checked twice a day |
+| Today in Belleville | Weather, roads, news and alerts, every 5 to 15 minutes |
+| Safety | Twice a day, from the Belleville Police news feed |
+| Events | Twice a day, from Downtown Belleville, the Empire Theatre, the Belleville Senators and Loyalist College. Library and Bay of Quinte events are added by hand in `public/events.json` |
 | Safety, yearly score | Once a year, in July. Add the new Statistics Canada numbers to `public/crime.json` |
 | Big Questions | Crime every three months, when the police board gets its quarterly report. The rest about once a year. Edit `public/ask.json` |
 | Help | By hand. Re-check every phone number and hour at least every three months, then edit `public/help.json` |
-| My Street, Events, Politics | By hand. Replace the matching `.json` file in `public/` |
+| My Street, Politics | By hand. Replace the matching `.json` file in `public/` |
 
-The daily job is `.github/workflows/daily.yml`. It runs `scripts/update_police.py`, then puts the site online with GitHub Pages. It uses no AI and no paid service. (Today in Belleville can use AI. See below.)
+## How it stays up
+
+- `scripts/build.py` runs each updater on its own. If one fails, the last good copy (kept on the `data` branch) stays online and the others carry on.
+- `scripts/check_site.py` checks every file and script before a release. If anything is wrong, the release stops and the live site does not change.
+- `scripts/health.py` looks at the live site every two hours. If something is wrong twice in a row, it opens a GitHub issue, which emails the owner. The issue closes itself when it is fixed.
+- The Cloudflare worker starts the alert check every 5 minutes, the health check every 2 hours, and the daily update if it has not run for 26 hours.
+- To go back to an older copy of the data, use the history of the `data` branch. To undo a change to the site, revert the commit on `main`.
 
 ## Turning it on
 

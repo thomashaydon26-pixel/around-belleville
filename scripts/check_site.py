@@ -1,0 +1,22 @@
+"""The last gate before the site goes online. Any failure here stops the release, and the live site stays as it is."""
+import json, re, subprocess as S, sys, tempfile
+from pathlib import Path
+P = Path(__file__).resolve().parent.parent / 'public'; bad = []
+def need(ok, m):
+    if not ok: bad.append(m)
+J = {}
+for f in 'addr ask bus config crime days events help labels map near notices police politics status streets sum today'.split():
+    try: J[f] = json.loads((P / f'{f}.json').read_text())
+    except Exception as x: bad.append(f'{f}.json: {x}')
+if not bad:
+    need(len(J['addr']['a']) > 300, 'too few streets with addresses'); need(len(J['streets']) > 0, 'no street list')
+    need(all(e['v'] in J['events']['venues'] and e['when'] and re.fullmatch(r'\d{4}-\d\d-\d\d', e['when'][0][0]) and re.fullmatch(r'\d\d:\d\d', e['when'][0][1]) for e in J['events']['events']), 'an event is missing its place or date')
+    need(len({e['id'] for e in J['events']['events']}) == len(J['events']['events']), 'two events share an id')
+    need(len(J['help']['t']) >= 6 and all(x['s'] for x in J['help']['t']), 'a Help topic is empty'); need(len(J['politics']['council']) >= 9 and J['politics']['votes'], 'council is incomplete')
+    need(len(J['bus']['pats']) >= 20 and len(J['bus']['stops']) > 150, 'the bus timetable is incomplete'); need({'alerts', 'today', 'bus'} <= set(J['config']), 'config.json is incomplete')
+h = (P / 'index.html').read_text(); need(len(h) > 150000 and all(f'id="{i}"' in h for i in ('nh', 'nb', 'ne', 'np', 'ny', 'nz', 'alb')), 'the page is incomplete')
+for f in re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css|png|svg|webmanifest))"', h): need((P / f).exists(), f'missing file {f}')
+for i, s in enumerate([x for x in re.findall(r'<script>(.*?)</script>', re.sub(r'<style>.*?</style>', '', h, flags=re.S), re.S)] + [(P / 'visits.js').read_text()]):
+    with tempfile.NamedTemporaryFile('w', suffix='.js') as t:
+        t.write(s); t.flush(); r = S.run(['node', '--check', t.name], capture_output=True, text=True); need(r.returncode == 0, f'script {i} has an error: ' + r.stderr[-300:])
+print('\n'.join('STOPPED: ' + b for b in bad) or 'All checks passed'); sys.exit(bool(bad))

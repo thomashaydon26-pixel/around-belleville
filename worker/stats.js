@@ -44,6 +44,15 @@ export class Stats {
     return J({ now: Math.floor(now / 1000), rows, full: rows.length === 40000 });
   }
 }
+// How fresh each source is, for the dashboard. Each answer is kept for a minute.
+async function health() {
+  const raw = 'https://raw.githubusercontent.com/thomashaydon26-pixel/around-belleville/', one = async u => { try { const r = await fetch(u, { cf: { cacheTtl: 60, cacheEverything: true }, signal: AbortSignal.timeout(6000) }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const [s, a, t] = await Promise.all([one('https://yourbelleville.ca/status.json'), one(raw + 'alerts/alert.json'), one(raw + 'today/today.json')]), out = [];
+  out.push(['Emergency alerts', a?.checked || '', 0.75, '']); out.push(['Weather, roads and news', t?.at || '', 2, '']);
+  for (const j of Object.values(s?.jobs || {})) out.push([j.name, j.good || '', j.limit, j.error || j.note || '']);
+  if (!s) out.push(['Daily update', '', 30, 'It did not answer']);
+  return out;
+}
 // Handles the visit-counter addresses. Returns undefined for anything else.
 export async function stats(req, env) {
   const u = new URL(req.url), o = req.headers.get('origin') || '';
@@ -59,7 +68,8 @@ export async function stats(req, env) {
   if (u.pathname === '/stats/data') {
     const key = (env.STATS_KEY || '').trim(), got = (req.headers.get('authorization') || '').replace(/^Bearer /, '').trim();
     if (key.length < 10) return J({ setup: key ? 'short' : 'none' }, 503);
-    return box().fetch('https://x/data' + u.search, { headers: { 'x-right': !got ? '-' : await same(got, key) ? '1' : '0', 'x-from': req.headers.get('cf-connecting-ip') || '' } });
+    const r = await box().fetch('https://x/data' + u.search, { headers: { 'x-right': !got ? '-' : await same(got, key) ? '1' : '0', 'x-from': req.headers.get('cf-connecting-ip') || '' } });
+    return r.ok ? J({ ...await r.json(), health: await health() }) : r;
   }
   return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';img-src data:;frame-ancestors 'none';base-uri 'none';form-action 'none'" } });
 }

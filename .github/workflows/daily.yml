@@ -1,12 +1,13 @@
 name: Update and deploy
 on:
   schedule:
-    - cron: '17 17 * * 1-5'   # weekdays, 12:17 pm in winter and 1:17 pm in summer, after police post
+    - cron: '17 17 * * *'   # 12:17 pm in winter and 1:17 pm in summer, after police post
+    - cron: '47 9 * * *'    # early morning, so the day starts fresh and a missed run is caught
   workflow_dispatch:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -23,23 +24,25 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - run: python scripts/update_police.py --left /tmp/left.json
-      - name: Second look at the police briefs for surveys, programs and warnings
-        continue-on-error: true
+      - name: Get the last good copy of everything
+        run: |
+          mkdir -p /tmp/keep
+          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C /tmp/keep; fi
+      - name: Update what is due. A source that fails keeps its last good copy
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          curl -fsSL -m 20 https://yourbelleville.ca/notices.json -o /tmp/notices.json || true
-          python scripts/review_police.py /tmp/left.json /tmp/notices.json
-      - name: Copy the latest bus timetable
-        continue-on-error: true
-        run: |
-          curl -fsSL -m 60 https://files.mobilitydatabase.org/mdb-1858/latest.zip -o /tmp/bus.zip
-          mkdir -p /tmp/bus && unzip -oq /tmp/bus.zip -d /tmp/bus
-          python scripts/update_bus.py /tmp/bus public/near.json public/days.json /tmp/bus.json
-          mv /tmp/bus.json public/bus.json
+        run: python scripts/build.py /tmp/keep ${{ github.event_name != 'push' && '--all' || '' }}
       - name: Tell the site where alerts and live buses are
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
+      - name: Check the whole site before it goes online
+        run: python scripts/check_site.py
+      - name: Save the good copies
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          rm -rf /tmp/data && git clone -q --depth=20 --branch data "$REPO" /tmp/data 2>/dev/null || (mkdir -p /tmp/data && cd /tmp/data && git init -q -b data && git remote add origin "$REPO")
+          cp /tmp/keep/*.json /tmp/data/ && cd /tmp/data && git add -A
+          git diff --cached --quiet || (git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && git push -q origin data)
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
