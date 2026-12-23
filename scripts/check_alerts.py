@@ -32,7 +32,8 @@ def mailbox():
     if not SERVICE: sys.exit('STOPPED: MAIL_USER must be a full gmail.com or yahoo.com address.')
     try:
         m = imaplib.IMAP4_SSL(SERVICE[0], 993, timeout=40); m.login(user, pw)
-    except Exception as e: sys.exit(f'STOPPED: could not sign in to the mailbox ({type(e).__name__}). Check the app password.')
+    except imaplib.IMAP4.error: sys.exit('STOPPED: the mailbox refused the sign-in. Check MAIL_USER and MAIL_APP_PASSWORD.')
+    except OSError as e: sys.exit(f'STOPPED: could not reach the mail service ({type(e).__name__}). It will try again next time.')
     since = (NOW - KEEP - D.timedelta(days=1)).strftime('%d-%b-%Y')
     for box in ('INBOX', SERVICE[1]):                    # the second one is the spam folder
         if m.select(box, readonly=True)[0] != 'OK':
