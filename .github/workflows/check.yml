@@ -1,0 +1,54 @@
+# Both timers (alerts.yml and today.yml) run this same job. GitHub often starts timers late or skips them,
+# so whichever one fires does everything that is due: the emergency alert mailbox every time, the rest every 12 minutes or more.
+name: Check everything
+on:
+  workflow_call:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: live-checks
+    env:
+      REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get what is showing now
+        run: |
+          if git fetch --depth=1 origin alerts 2>/dev/null; then git show FETCH_HEAD:alert.json > /tmp/alert.json; fi
+          if git fetch --depth=1 origin today 2>/dev/null; then git show FETCH_HEAD:today.json > /tmp/before.json; fi
+      - name: Read the mailbox for emergency alerts
+        id: mail
+        if: vars.ALERTS_ON == 'yes'
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: |
+          code=0; python3 scripts/check_alerts.py /tmp/alert.json || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 0 ] || [ "$code" = 3 ]; then python3 scripts/post.py stamp /tmp/alert.json; bash scripts/post.sh alerts /tmp/alert.json alert.json; fi
+      - name: See if the rest is due
+        id: due
+        if: vars.TODAY_ON == 'yes'
+        run: python3 scripts/post.py due /tmp/before.json >> "$GITHUB_OUTPUT"
+      - name: Read Google Alerts emails
+        if: steps.due.outputs.due == 'yes'
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: python3 scripts/news_mail.py /tmp/mail
+      - name: Read weather, buses, roads and news
+        if: steps.due.outputs.due == 'yes'
+        run: python3 scripts/update_today.py /tmp/today.json /tmp/mail
+      - name: Add AI summaries
+        if: steps.due.outputs.due == 'yes'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 scripts/summarize.py /tmp/today.json /tmp/before.json
+          bash scripts/post.sh today /tmp/today.json today.json
+      - name: Report a mailbox problem
+        if: always() && steps.mail.outputs.code != '' && steps.mail.outputs.code != '0'
+        run: exit 1

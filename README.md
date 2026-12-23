@@ -25,7 +25,7 @@ The site asks search engines not to list it. When you are ready to launch, delet
 
 ## Emergency alerts
 
-`.github/workflows/alerts.yml` checks the alerts mailbox every 5 minutes and posts real Belleville Alerts on the site. It only reads the mailbox. It never deletes, marks or sends anything.
+`.github/workflows/alerts.yml` asks GitHub to check the alerts mailbox every 5 minutes, and posts real Belleville Alerts on the site. GitHub often runs timers late, so `today.yml` is a second timer for the same checks. The site shows when the mailbox was last read. It only reads the mailbox. It never deletes, marks or sends anything.
 
 1. Use a mailbox that is only for alerts. Gmail and Yahoo both work. For Gmail, turn on 2-Step Verification, then create an app password at https://myaccount.google.com/apppasswords. For Yahoo, use **Create app password** under Account Security. Do not use the account's normal password.
 2. In the GitHub repository, open **Settings > Secrets and variables > Actions**. Under **Secrets**, add `MAIL_USER` (the full email address) and `MAIL_APP_PASSWORD`. Never put the password in a file, a chat or an email.
@@ -41,7 +41,7 @@ This is a backup, not a replacement for signing up. GitHub can run late or skip 
 
 ## Today in Belleville
 
-`.github/workflows/today.yml` runs about every 15 minutes. It reads weather, road closures, school bus notices and local headlines, then saves them for the site. It is off until you add the variable `TODAY_ON` with the value `yes`.
+Both timers also update this section when it is 12 or more minutes old. The job reads weather, road closures, school bus notices and local headlines, then saves them for the site. It is off until you add the variable `TODAY_ON` with the value `yes`.
 
 AI summaries are optional. To turn them on, make a key at https://platform.claude.com, set a low monthly spending limit there, and add the key in **Settings > Secrets and variables > Actions** as a secret named `ANTHROPIC_API_KEY`. Never put it in a file, a chat or an email.
 
