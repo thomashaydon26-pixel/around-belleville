@@ -12,7 +12,7 @@ A plain-language guide to Belleville, Ontario: My Street, Events, Politics and S
 | Help | By hand. Re-check every phone number and hour at least every three months, then edit `public/help.json` |
 | My Street, Events, Politics | By hand. Replace the matching `.json` file in `public/` |
 
-The daily job is `.github/workflows/daily.yml`. It runs `scripts/update_police.py`, then puts the site online with GitHub Pages. It uses no AI and no paid service.
+The daily job is `.github/workflows/daily.yml`. It runs `scripts/update_police.py`, then puts the site online with GitHub Pages. It uses no AI and no paid service. (Today in Belleville can use AI. See below.)
 
 ## Turning it on
 
@@ -38,6 +38,18 @@ An alert shows for 72 hours, or 12 hours for a message saying it is over. To tak
 If GitHub emails you that a check failed because an email could not be proven to come from belleville.ca, the site did not show it. It may be a fake, or the City's sending service may not be set up the way the check expects. Read the email and fix the check before relying on it.
 
 This is a backup, not a replacement for signing up. GitHub can run late or skip a check, and nobody sees a pop-up unless the site is open.
+
+## Today in Belleville
+
+`.github/workflows/today.yml` runs about every 15 minutes. It reads weather, road closures, school bus notices and local headlines, then saves them for the site. It is off until you add the variable `TODAY_ON` with the value `yes`.
+
+AI summaries are optional. To turn them on, make a key at https://platform.claude.com, set a low monthly spending limit there, and add the key in **Settings > Secrets and variables > Actions** as a secret named `ANTHROPIC_API_KEY`. Never put it in a file, a chat or an email.
+
+- It uses Claude Haiku, the cheapest Claude model, and only for a weather notice or story it has not seen before. It stops at 40 a day.
+- A summary is thrown out if it has a number, day or date that is not in the source, copies the story, or has a link in it. The official wording or a plain link shows instead.
+- Red weather warnings are never summarized.
+- Stories about crime, courts and deaths are left out.
+- The checks cannot catch every mistake. Each summary is labelled and links to its source.
 
 ## If a day fails
 

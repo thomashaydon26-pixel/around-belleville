@@ -1,0 +1,36 @@
+name: Update Today in Belleville
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # about every 15 minutes. It can run late.
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: today
+jobs:
+  today:
+    if: vars.TODAY_ON == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get what is showing now
+        run: |
+          if git fetch --depth=1 origin today 2>/dev/null; then git show FETCH_HEAD:today.json > /tmp/before.json; fi
+      - name: Read Google Alerts emails
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: python3 scripts/news_mail.py /tmp/mail
+      - name: Read weather, buses, roads and news
+        run: python3 scripts/update_today.py /tmp/today.json /tmp/mail
+      - name: Add AI summaries
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 scripts/summarize.py /tmp/today.json /tmp/before.json
+      - name: Put it on the site
+        run: |
+          mkdir /tmp/out && cp /tmp/today.json /tmp/out/ && cd /tmp/out
+          git init -q -b today && git add today.json
+          git -c user.name=today -c user.email=today@users.noreply.github.com commit -qm "Update today"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" today
