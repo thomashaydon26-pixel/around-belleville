@@ -1,0 +1,53 @@
+# Around Belleville
+
+A plain-language guide to Belleville, Ontario: My Street, Events, Politics and Safety.
+
+## What updates by itself
+
+| Page | Updates |
+| --- | --- |
+| Safety | Every weekday around noon, from the Belleville Police news feed |
+| Safety, yearly score | Once a year, in July. Add the new Statistics Canada numbers to `public/crime.json` |
+| Big Questions | Crime every three months, when the police board gets its quarterly report. The rest about once a year. Edit `public/ask.json` |
+| Help | By hand. Re-check every phone number and hour at least every three months, then edit `public/help.json` |
+| My Street, Events, Politics | By hand. Replace the matching `.json` file in `public/` |
+
+The daily job is `.github/workflows/daily.yml`. It runs `scripts/update_police.py`, then puts the site online with GitHub Pages. It uses no AI and no paid service.
+
+## Turning it on
+
+1. Put these files in a GitHub repository, on the `main` branch. GitHub Pages is free for public repositories.
+2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
+3. In **Actions**, open **Update and deploy** and press **Run workflow**.
+4. For your own domain, add it in **Settings > Pages > Custom domain**, then follow GitHub's steps at the company you bought it from.
+
+The site asks search engines not to list it. When you are ready to launch, delete the line `<meta name="robots" content="noindex">` in `public/index.html`. Until then, anyone with the address can still open it.
+
+## Emergency alerts
+
+`.github/workflows/alerts.yml` checks the alerts mailbox every 5 minutes and posts real Belleville Alerts on the site. It only reads the mailbox. It never deletes, marks or sends anything.
+
+1. In Yahoo, open **Account Security** and choose **Create app password**. Do not use the account's normal password.
+2. In the GitHub repository, open **Settings > Secrets and variables > Actions**. Under **Secrets**, add `MAIL_USER` (the full email address) and `MAIL_APP_PASSWORD`. Never put the password in a file, a chat or an email.
+3. On the same page, under **Variables**, add `ALERTS_ON` with the value `yes`.
+4. In **Actions**, open **Check for emergency alerts** and press **Run workflow**. It should say `0 showing`.
+5. Wait for the City's next announced test and check that the email reaches the inbox. Test messages are not shown on the site.
+
+An alert shows for 72 hours, or 12 hours for a message saying it is over. To take one down sooner, delete the email in Yahoo and run the check again.
+
+If GitHub emails you that a check failed because an email could not be proven to come from belleville.ca, the site did not show it. It may be a fake, or the City's sending service may not be set up the way the check expects. Read the email and fix the check before relying on it.
+
+This is a backup, not a replacement for signing up. GitHub can run late or skip a check, and nobody sees a pop-up unless the site is open.
+
+## If a day fails
+
+The live site stays as it was, and the date on the Safety page stops moving. Open the failed run in **Actions** to read the reason. If it says the police site did not answer normally, contact the police service instead of working around it.
+
+GitHub pauses scheduled jobs in a public repository after 60 days with no changes to the files. Any small edit, or turning the workflow back on in **Actions**, starts it again.
+
+## Privacy rules in the script
+
+- Names, ages, charges and story text are never saved.
+- Family and partner violence, sexual offences, and reports about children or health are only counted.
+- Reports the script cannot sort are only counted.
+- Nothing older than 30 days is kept. The daily file is not saved in the repository.

@@ -1,0 +1,39 @@
+name: Check for emergency alerts
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'   # every 5 minutes, the shortest GitHub allows. It can run late.
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: alerts
+jobs:
+  check:
+    if: vars.ALERTS_ON == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get what is showing now
+        run: |
+          if git fetch --depth=1 origin alerts 2>/dev/null; then git show FETCH_HEAD:alert.json > /tmp/alert.json; fi
+      - name: Read the mailbox
+        id: mail
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: |
+          cp /tmp/alert.json /tmp/before.json 2>/dev/null || true
+          code=0; python3 scripts/check_alerts.py /tmp/alert.json || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Update the site if something changed
+        run: |
+          if [ -f /tmp/alert.json ] && ! cmp -s /tmp/alert.json /tmp/before.json; then
+            mkdir /tmp/out && cp /tmp/alert.json /tmp/out/ && cd /tmp/out
+            git init -q -b alerts && git add alert.json
+            git -c user.name=alerts -c user.email=alerts@users.noreply.github.com commit -qm "Update alert"
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" alerts
+          fi
+      - name: Report a problem
+        if: steps.mail.outputs.code != '0'
+        run: exit 1
