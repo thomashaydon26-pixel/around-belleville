@@ -33,6 +33,7 @@ def ld(page):
         for e in j if isinstance(j, list) else [j]:
             if isinstance(e, dict) and str(e.get('@type', '')).endswith('Event'): yield e
 
+SEEN = {}
 def downtown():
     out = []; m = NOW.date().replace(day=1)
     for i in range(4):
@@ -41,6 +42,7 @@ def downtown():
         except urllib.error.HTTPError as x:
             if x.code == 404 and i: break                       # nothing is listed that far ahead yet
             raise
+        if not i: SEEN['downtown'] = f'. The page was {len(page)} characters, titled "{clean((re.search(r"<title>(.*?)</title>", page, re.S) or [0, ""])[1])[:70]}"'
         for e in ld(page):
             if 'Cancel' in str(e.get('eventStatus')) or 'Postpone' in str(e.get('eventStatus')): continue
             p = e.get('location') or {}; p = p[0] if isinstance(p, list) else p; a = p.get('address') or {}; o = e.get('offers') or {}; o = o[0] if isinstance(o, list) else o
@@ -134,7 +136,7 @@ def main(hand, kept, out, how=''):
         try:
             e = [o for o in f() if o['w'][0] >= TODAY]
             if len(was) >= 6 and len(e) < len(was) * .4: raise ValueError(f'only {len(e)} events, down from {len(was)}')
-            if not e and was: raise ValueError('no events found')
+            if not e: raise ValueError('no events found' + SEEN.pop(sid, ''))   # an empty answer is never trusted
             old[sid] = dict(at=NOW.isoformat(timespec='minutes'), e=e); print(f'{name}: {len(e)} dates')
         except Exception as x:
             old[sid] = dict(at=old.get(sid, {}).get('at', ''), e=was); bad.append(f'{name} ({str(x)[:90]})'); print(f'KEPT LAST COPY of {name}: {x}')
