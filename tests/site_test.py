@@ -68,6 +68,13 @@ def run(quick):
         every_page(wk, 'Facebook on iPhone (Safari engine)', UA['Facebook on iPhone'][1], UA['Facebook on iPhone'][2], UA['Facebook on iPhone'][0], True, press=True)
         every_page(ch, 'Computer, Chrome engine', 1440, 850); every_page(wk, 'Computer, Safari engine', 1280, 800)
 
+        print('Help: the emergency numbers')
+        for w in (1440, 820, 390):
+            g = page(ch, w, 850, phone=w < 500); g.evaluate("document.getElementById('nz').click()"); g.wait_for_timeout(600)
+            t = g.evaluate("[...document.querySelectorAll('header a[href^=\"tel:\"]')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect(),k=document.createRange();k.selectNodeContents(e);const q=k.getBoundingClientRect();return{n:e.innerText.slice(0,3),x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),pad:Math.round(Math.min(q.left-r.left,r.right-q.right))}})")
+            same = len({x['w'] for x in t}) == 1 and (len({x['y'] for x in t}) == 1 if w > 700 else len({x['x'] for x in t}) == 1)
+            check(f'{w} wide: 911, 988 and 211 are even boxes, lined up, with space around the words', [x['n'] for x in t] == ['911', '988', '211'] and same and all(x['pad'] >= 10 and x['h'] >= 44 for x in t), t); g.context.close()
+
         print('The main things people do')
         g = page(ch, 390, 800, phone=True)
         g.fill('#ha', '24 Dunbar St'); g.keyboard.press('Enter'); g.wait_for_timeout(1200); t = g.evaluate(SEEN)
