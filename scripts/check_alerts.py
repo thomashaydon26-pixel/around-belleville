@@ -2,7 +2,7 @@
 
 Reads the mailbox without changing it. A message is shown only if ALL of these are true:
   1. it is from alertsbelleville@belleville.ca
-  2. Yahoo confirmed it really came from belleville.ca (so a fake sender is not shown)
+  2. the mail service (Gmail or Yahoo) confirmed it really came from belleville.ca (so a fake sender is not shown)
   3. it says "Belleville Alert", as the City says every alert does
   4. it is not a reply, a sign-up message, or marked as a test
 The City's words are shown as written. Links are removed unless they go to belleville.ca.
@@ -20,14 +20,21 @@ KEEP = D.timedelta(hours=72)      # an alert stays on the site this long unless 
 KEEP_OVER = D.timedelta(hours=12) # how long an "it is over" notice stays
 NOW = D.datetime.fromisoformat(os.environ['FAKE_NOW']) if os.environ.get('FAKE_NOW') else D.datetime.now(D.timezone.utc)
 
+# mail server, spam folder, and the name the service signs its own checks with
+SERVICES = {'gmail.com': ('imap.gmail.com', '"[Gmail]/Spam"', r'mx\.google\.com'),
+            'yahoo.com': ('imap.mail.yahoo.com', 'Bulk', r'[\w.-]+\.yahoo\.com')}
+USER = (os.environ.get('MAIL_USER') or '').strip()
+SERVICE = SERVICES.get(USER.rsplit('@', 1)[-1].lower())
+
 def mailbox():
-    user, pw = os.environ.get('MAIL_USER'), os.environ.get('MAIL_APP_PASSWORD')
+    user, pw = USER, re.sub(r'\s+', '', os.environ.get('MAIL_APP_PASSWORD') or '')   # Google shows it with spaces
     if not user or not pw: sys.exit('STOPPED: add the MAIL_USER and MAIL_APP_PASSWORD secrets first. See README.')
+    if not SERVICE: sys.exit('STOPPED: MAIL_USER must be a full gmail.com or yahoo.com address.')
     try:
-        m = imaplib.IMAP4_SSL('imap.mail.yahoo.com', 993, timeout=40); m.login(user, pw)
+        m = imaplib.IMAP4_SSL(SERVICE[0], 993, timeout=40); m.login(user, pw)
     except Exception as e: sys.exit(f'STOPPED: could not sign in to the mailbox ({type(e).__name__}). Check the app password.')
     since = (NOW - KEEP - D.timedelta(days=1)).strftime('%d-%b-%Y')
-    for box in ('INBOX', 'Bulk'):                        # Bulk is Yahoo's spam folder
+    for box in ('INBOX', SERVICE[1]):                    # the second one is the spam folder
         if m.select(box, readonly=True)[0] != 'OK':
             if box == 'INBOX': sys.exit('STOPPED: could not open the inbox.')
             continue
@@ -39,11 +46,11 @@ def mailbox():
     m.logout()
 
 def proven(msg):
-    """Yahoo writes its own check at the top of each email. Only that first one counts; a sender can add fakes below it."""
+    """The mail service writes its own check at the top of each email. Only that first one counts; a sender can add fakes below it."""
     a = msg.get_all('Authentication-Results') or []
     if not a: return False
     first = re.sub(r'\s+', ' ', str(a[0])).lower()
-    if not re.match(r'^[\w.-]+\.yahoo\.com\s*;', first): return False
+    if not SERVICE or not re.match('^' + SERVICE[2] + r'\s*;', first): return False
     if re.search(r'dmarc=pass\b[^;]*header\.from=belleville\.ca\b', first): return True
     return bool(re.search(r'dkim=pass\b[^;]*header\.(?:i=@?|d=)(?:[\w-]+\.)*belleville\.ca\b', first))
 

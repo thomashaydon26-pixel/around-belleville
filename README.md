@@ -27,13 +27,13 @@ The site asks search engines not to list it. When you are ready to launch, delet
 
 `.github/workflows/alerts.yml` checks the alerts mailbox every 5 minutes and posts real Belleville Alerts on the site. It only reads the mailbox. It never deletes, marks or sends anything.
 
-1. In Yahoo, open **Account Security** and choose **Create app password**. Do not use the account's normal password.
+1. Use a mailbox that is only for alerts. Gmail and Yahoo both work. For Gmail, turn on 2-Step Verification, then create an app password at https://myaccount.google.com/apppasswords. For Yahoo, use **Create app password** under Account Security. Do not use the account's normal password.
 2. In the GitHub repository, open **Settings > Secrets and variables > Actions**. Under **Secrets**, add `MAIL_USER` (the full email address) and `MAIL_APP_PASSWORD`. Never put the password in a file, a chat or an email.
 3. On the same page, under **Variables**, add `ALERTS_ON` with the value `yes`.
 4. In **Actions**, open **Check for emergency alerts** and press **Run workflow**. It should say `0 showing`.
 5. Wait for the City's next announced test and check that the email reaches the inbox. Test messages are not shown on the site.
 
-An alert shows for 72 hours, or 12 hours for a message saying it is over. To take one down sooner, delete the email in Yahoo and run the check again.
+An alert shows for 72 hours, or 12 hours for a message saying it is over. To take one down sooner, delete the email and empty the trash, then run the check again.
 
 If GitHub emails you that a check failed because an email could not be proven to come from belleville.ca, the site did not show it. It may be a fake, or the City's sending service may not be set up the way the check expects. Read the email and fix the check before relying on it.
 
