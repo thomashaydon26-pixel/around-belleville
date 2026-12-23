@@ -23,5 +23,5 @@ const M=[['.ev','Opened an event',e=>e.querySelector('h3')?.textContent],['#sav'
 ['#tdg [data-p]','Tapped a Today box',e=>e.dataset.p],['#aq button','Opened a Big Question',e=>e.textContent],['#sfw button','Changed the police dates',e=>e.textContent],['#sft button','Opened a police category',e=>(e.querySelector('b,strong,h3')||e).textContent.replace(/^\s*\d+/,'')],['#myb','Opened Make It Yours']];
 addEventListener('click',e=>{const x=e.target.closest?.('a,button,summary,.bp');if(!x||page()==='Help'||x.id==='cto')return;for(const[q,k,f]of M)if(x.matches(q)||q==='.bp'&&e.target.closest(q))return act(k,f?.(x));if(x.matches('a[href^="tel:"]'))act('Tapped a phone number');else if(x.matches('a[target=_blank]'))act('Followed a link',x.hostname.replace(/^www\./,''))},true);
 addEventListener('change',e=>{if(e.target.matches?.('#vw,#vc,#vs'))act('Filtered the council votes');if(e.target.matches?.('#st,#tv,#ta'))act('Used the tax estimate')},true);
-let er=0;addEventListener('error',e=>{if(e.message&&er++<3)act('Something broke',e.message)});
+let er=0;addEventListener('error',e=>{/* ignore errors from the app's own browser, such as Facebook's */if(e.message&&!/Java object is gone|^Script error|ResizeObserver loop|webkit\.messageHandlers/i.test(e.message)&&er++<3)act('Something broke',e.message)});
 })();
