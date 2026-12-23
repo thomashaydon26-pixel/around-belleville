@@ -48,4 +48,11 @@ jobs:
         with:
           path: public
       - id: d
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait, if GitHub had a hiccup
+        if: steps.d.outcome == 'failure'
+        run: sleep 45
+      - name: Try once more
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v5

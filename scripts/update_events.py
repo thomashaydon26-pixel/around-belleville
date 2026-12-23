@@ -7,7 +7,7 @@ KEPT  what each site gave last time. If a site is down, or suddenly lists far fe
 OUT   what the site shows.
 
 Only the name, time, place, a one-line description and a link back are taken. No AI is used on them.
-Sites that refuse automated visits (Bay of Quinte, the library) are not read: their events are added by hand.
+Sites that refuse automated visits (Bay of Quinte, the library, Downtown Belleville) are not read: their events are added by hand.
 """
 import datetime as D, html, json, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
@@ -73,7 +73,8 @@ def loyalist():
         z = lambda s: D.datetime.fromisoformat(s).replace(tzinfo=TZ).isoformat()
         out.append(dict(t='Loyalist ' + t if ' vs' in t else 'Loyalist College ' + t, w=when(z(e['start_date']), z(e['end_date'])), p='Loyalist College', s='', c='Belleville', u=e['url'], d='', f=False, m=''))
     return out
-SOURCES = {'senators': ('Belleville Senators', senators), 'empire': ('Empire Theatre', empire), 'downtown': ('Downtown Belleville District', downtown), 'loyalist': ('Loyalist College', loyalist)}
+# Downtown Belleville's calendar answers GitHub's servers with a "prove you are human" page, so it is not collected: its events are added by hand.
+SOURCES = {'senators': ('Belleville Senators', senators), 'empire': ('Empire Theatre', empire), 'loyalist': ('Loyalist College', loyalist)}
 
 PLACES = [('kaf', 'kafana'), ('market', 'farmers.? market'), ('g121', 'gallery 121'), ('pin', 'pinnacle playhouse'), ('emp', 'empire theatre'), ('upf', 'upfront cafe'), ('wng', 'theatre in the wings'), ('gal', 'parrott'),
           ('lib', 'public library'), ('caa', 'caa arena|cibc place'), ('mey', 'meyers creek'), ('loy', 'loyalist college'), ('gln', 'glanmore'), ('jfp', 'jane forrester'), ('sig', 'signal brew'), ('qac', 'quinte arts council'), ('lan', r'the landing\b'), ('ppc', 'press play'), ('grk', 'greek hall'), ('tex', 'little texas')]
@@ -131,6 +132,7 @@ def join(hand, got):
 
 def main(hand, kept, out, how=''):
     kept = Path(kept); old = json.loads(kept.read_text()) if kept.exists() else {}; bad = []
+    old = {k: v for k, v in old.items() if k in SOURCES}
     for sid, (name, f) in SOURCES.items() if how != '--join' else ():   # --join: use what was kept, visit no sites
         was = [o for o in old.get(sid, {}).get('e', []) if o['w'][0] >= TODAY]
         try:

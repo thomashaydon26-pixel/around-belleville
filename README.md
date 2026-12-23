@@ -9,7 +9,7 @@ A plain-language guide to Belleville, Ontario: My Street, Events, Politics and S
 | Buses | Live positions every 20 seconds. The timetable is checked twice a day |
 | Today in Belleville | Weather, roads, news and alerts, every 5 to 15 minutes |
 | Safety | Twice a day, from the Belleville Police news feed |
-| Events | Twice a day, from Downtown Belleville, the Empire Theatre, the Belleville Senators and Loyalist College. Library and Bay of Quinte events are added by hand in `public/events.json` |
+| Events | Twice a day, from the Empire Theatre, the Belleville Senators and Loyalist College. Library, Downtown Belleville and Bay of Quinte events are added by hand in `public/events.json` |
 | Safety, yearly score | Once a year, in July. Add the new Statistics Canada numbers to `public/crime.json` |
 | Big Questions | Crime every three months, when the police board gets its quarterly report. The rest about once a year. Edit `public/ask.json` |
 | Help | By hand. Re-check every phone number and hour at least every three months, then edit `public/help.json` |

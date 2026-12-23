@@ -32,7 +32,10 @@ def look():
     test('Live buses', buses)
     test('Visitor counter', lambda: '' if 'visitors' in get(BUS + 'stats') else 'The dashboard page came back wrong')
     def ahead():
-        n = sum(1 for e in json.loads(get(SITE + 'events.json'))['events'] for w in e['when'] if day.isoformat() <= w[0] <= (day + D.timedelta(days=14)).isoformat())
+        E = json.loads(get(SITE + 'events.json'))['events']; auto = ('Belleville Senators', 'Empire Theatre', 'Loyalist College')
+        last = max((w[0] for e in E if e.get('src') not in auto for w in e['when']), default='')
+        if last < (day + D.timedelta(days=14)).isoformat(): todo['Events added by hand'] = f'They run out on {last}. Library, downtown and Bay of Quinte events need adding'
+        n = sum(1 for e in E for w in e['when'] if day.isoformat() <= w[0] <= (day + D.timedelta(days=14)).isoformat())
         return f'Only {n} events in the next two weeks' if n < 6 else ''
     test('Events', ahead)
     def hand():
