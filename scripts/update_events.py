@@ -13,6 +13,7 @@ import datetime as D, html, json, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 TZ = ZoneInfo('America/Toronto'); NOW = D.datetime.now(TZ); TODAY = NOW.date().isoformat(); LAST = (NOW.date() + D.timedelta(days=120)).isoformat()
+ADDED = 'https://your-belleville-buses.ryan-c11.workers.dev/events/added.json'
 AGENT = 'YourBelleville/1.0 (community events list; https://yourbelleville.ca)'
 
 def get(url):
@@ -124,6 +125,13 @@ def join(hand, got):
             i = sid + '-' + re.sub(r'[^a-z0-9]+', '-', t.lower()).strip('-')[:60]; ids = {e['id'] for e in E}
             while i in ids: i += '-2'
             E.append(dict(id=i, t=t, v=k, cat=cat, cost='Free' if o['f'] else o['m'], free=o['f'], d=o['d'], when=[o['w']], inn='in' if V[k][3] and k not in ('jfp', 'market') and not k.startswith('x-') else None, fam=1 if cat == 'Kids & family' else 0, dated=0, note='', url=i, src=name, also=[], link=o['u'])); log.append(t)
+    # events residents added through the site, after they were approved. Their organizer and any public contact come along.
+    kinds = {e['cat'] for e in E}
+    for r in got.get('resident', {}).get('e', []):
+        k = spot(dict(p=r['place'], s=r['addr'], c=r['town']), V, addr); w = [x for x in r['when'] if TODAY <= x[0] <= LAST]
+        if not w or any(e['v'] == k and alike(e['t'], r['t']) and any(a[0] == b[0] and a[1] == b[1] for a in e['when'] for b in w) for e in E): continue
+        cat = r['cat'] if r['cat'] in kinds else 'Clubs & social'
+        E.append(dict(id=r['id'], t=r['t'], v=k, cat=cat, cost=r['cost'], free=r['cost'].strip().lower() == 'free', d=r['d'], when=w, inn=None, fam=1 if cat == 'Kids & family' else 0, dated=0, note='', url=r['id'], src='A resident', also=[], link=r.get('link') or '', by=r['org'], pc=r.get('pc') or {})); log.append(r['t'])
     y = (NOW.date() - D.timedelta(days=1)).isoformat(); out = []
     for e in E:
         e['when'] = sorted((w for w in e['when'] if w[0] >= y), key=lambda w: (w[0], w[1]))
@@ -132,7 +140,7 @@ def join(hand, got):
 
 def main(hand, kept, out, how=''):
     kept = Path(kept); old = json.loads(kept.read_text()) if kept.exists() else {}; bad = []
-    old = {k: v for k, v in old.items() if k in SOURCES}
+    old = {k: v for k, v in old.items() if k in SOURCES or k == 'resident'}
     for sid, (name, f) in SOURCES.items() if how != '--join' else ():   # --join: use what was kept, visit no sites
         was = [o for o in old.get(sid, {}).get('e', []) if o['w'][0] >= TODAY]
         try:
@@ -142,9 +150,14 @@ def main(hand, kept, out, how=''):
             old[sid] = dict(at=NOW.isoformat(timespec='minutes'), e=e); print(f'{name}: {len(e)} dates')
         except Exception as x:
             old[sid] = dict(at=old.get(sid, {}).get('at', ''), e=was); bad.append(f'{name} ({str(x)[:90]})'); print(f'KEPT LAST COPY of {name}: {x}')
+    if how != '--join':                                         # an empty list is a fine answer here: it means no resident events
+        try:
+            e = json.loads(get(ADDED)); assert isinstance(e, list) and all(isinstance(x.get('when'), list) and x.get('t') for x in e)
+            old['resident'] = dict(at=NOW.isoformat(timespec='minutes'), e=e); print(f'Residents: {len(e)} events')
+        except Exception as x: bad.append(f'Residents’ events ({str(x)[:90]})'); print('KEPT LAST COPY of residents’ events:', x)
     D_, new = join(json.loads(Path(hand).read_text()), old); n = sum(len(e['when']) for e in D_['events'])
     if len(D_['events']) < 5: sys.exit(f'STOPPED: only {len(D_["events"])} events')
     kept.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':'))); Path(out).write_text(json.dumps(D_, ensure_ascii=False, separators=(',', ':')))
     print(len(D_['events']), 'events,', n, 'dates, last', max(w[0] for e in D_['events'] for w in e['when']), '| added:', '; '.join(new))
-    if bad: print('NOTE: ' + '; '.join(bad)); sys.exit(4 if len(bad) >= len(SOURCES) else 3)
+    if bad: print('NOTE: ' + '; '.join(bad)); sys.exit(4 if len(bad) > len(SOURCES) else 3)
 if __name__ == '__main__': main(*sys.argv[1:5])

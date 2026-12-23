@@ -32,7 +32,7 @@ def look():
     test('Live buses', buses)
     test('Visitor counter', lambda: '' if 'visitors' in get(BUS + 'stats') else 'The dashboard page came back wrong')
     def ahead():
-        E = json.loads(get(SITE + 'events.json'))['events']; auto = ('Belleville Senators', 'Empire Theatre', 'Loyalist College')
+        E = json.loads(get(SITE + 'events.json'))['events']; auto = ('Belleville Senators', 'Empire Theatre', 'Loyalist College', 'A resident')
         last = max((w[0] for e in E if e.get('src') not in auto for w in e['when']), default='')
         if last < (day + D.timedelta(days=14)).isoformat(): todo['Events added by hand'] = f'They run out on {last}. Library, downtown and Bay of Quinte events need adding'
         n = sum(1 for e in E for w in e['when'] if day.isoformat() <= w[0] <= (day + D.timedelta(days=14)).isoformat())
@@ -46,6 +46,10 @@ def look():
         if e and (D.date.fromisoformat(e) - day).days < 21: todo['Garbage days'] = f'The schedule we have ends {e}'
         if (D.date(2027, 12, 23) - day).days < 30: todo['GitHub key in Cloudflare'] = 'It expires December 23, 2027'
     test('Pages kept by hand', hand)
+    def review():
+        n = json.loads(get(BUS + 'event/open')).get('waiting', 0)
+        if n: todo['Events to review'] = f"{n} event{'s are' if n > 1 else ' is'} waiting for your decision on the visitor dashboard"
+    test('Add an Event', review)
     if TEST: bad['Alarm test'] = 'This is only a test of the alarm. Nothing is wrong. It will close by itself.'
     return bad, todo
 def gh(*a): return S.run(['gh', *a, '-R', REPO], capture_output=True, text=True, check=True).stdout

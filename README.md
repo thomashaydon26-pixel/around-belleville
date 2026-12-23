@@ -80,3 +80,11 @@ It is deployed from the `worker` folder. If it stops, the site shows timetable t
 ## Second look at the police briefs
 `scripts/update_police.py` reads only incidents. `scripts/review_police.py` then looks at everything else in the same briefs, such as surveys, programs and scam warnings, and saves the useful ones to `notices.json`.
 Anything about a case or a person is dropped by a word list before the AI sees it. The run's log lists what was added and what was left out.
+
+## Add an Event
+
+Residents can send in an event from the Events page. The worker (`worker/events.js`) checks the form, emails a link to confirm the address, asks the agent for an opinion, and holds the event for the owner on the dashboard at `/stats`. Approved events reach the site through `scripts/update_events.py`.
+
+- The rules the agent follows are in `worker/moderation.js`. Edit that text to change them.
+- The form stays hidden until the worker has a secret named `RESEND_KEY` (for sending email). `ANTHROPIC_API_KEY` adds the agent's opinion. A variable `EVENTS_AUTO` set to `yes` lets the agent publish and refuse by itself.
+- Contact details stay in the worker's database, are never put in this repository, and are deleted 30 days after the event.
