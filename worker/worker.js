@@ -1,6 +1,8 @@
 // Your Belleville live bus relay.
 // Reads Belleville Transit's live feed, keeps only Belleville's buses, and hands them to the site as a small file.
 // The feed is read at most once every 20 seconds per location, however many people are looking.
+import { stats, Stats } from './stats.js';
+export { Stats };
 const FEED = 'https://metrolinx.tmix.se/gtfs-realtime-belleville/';
 const BOX = [44.05, 44.35, -77.65, -77.15];           // the feed also carries other towns
 const text = new TextDecoder();
@@ -75,6 +77,7 @@ export async function build(get = fetch, now = Date.now() / 1000) {
 const head = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=15' };
 export default {
   async fetch(req, env, ctx) {
+    const s = await stats(req, env); if (s) return s;                    // the visit counter
     if (req.method !== 'GET') return new Response('Not allowed', { status: 405 });
     if (new URL(req.url).pathname !== '/buses.json') return new Response('Your Belleville live bus relay', { status: 404 });
     const key = new Request(new URL('/buses.json', req.url)), kept = await caches.default.match(key);

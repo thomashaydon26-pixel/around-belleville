@@ -6,3 +6,12 @@ preview_urls = false
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+# The visit counter's own small database (free plan). The dashboard at /stats needs a secret named STATS_KEY.
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Stats"]

@@ -277,7 +277,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(560px,calc(100vw - 24px))
 <p id="fl" hidden>Independent, and run by a Belleville resident. Openings were checked on <span id="fld"></span> against <a href="https://viq.volunteerattract.com/">Volunteer and Information’s listings</a> and each group’s own page. Needs change, so call before you go. This site does not run any of these groups.</p>
 <p id="fb" hidden></p><p id="fz" hidden>Independent, and run by a Belleville resident. Details were checked on <span id="fzd"></span> against each service’s own page, or the guide linked beside it. Hours can change, especially around holidays, so call before you go. This site does not run any of these services.</p>
 <p id="fo" hidden>Independent, and run by a Belleville resident. Last checked <span id="fc"></span>. It does not update by itself. <span id="fs"></span></p>
-<p>Independent project, not affiliated with the City of Belleville or any of these sources. Map contains information licensed under the Open Government Licence – Ontario, and street data from the City of Belleville.</p></footer>
+<p>Independent project, not affiliated with the City of Belleville or any of these sources. Map contains information licensed under the Open Government Licence – Ontario, and street data from the City of Belleville.</p><p>We count visits and taps to make the site better. No names, addresses or cookies, and we never record which Help topic you open. Your own device remembers the date of your last visit, so we can tell new visits from returning ones. <button id="cto" type="button" style="border:0;background:none;padding:0;min-height:44px;color:#fff;text-decoration:underline;font:inherit;cursor:pointer">Don’t count my visits</button></p></footer>
 <style>
 /* Your Belleville, desktop pass 2. Everything is inside min-width queries, so 1000px and narrower
    (tablets and phones, including the 760px layout) is untouched.
@@ -941,4 +941,4 @@ const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});$('n').textCon
 get('events.json').then(D=>{V=D.venues;E=D.events;$('fu').textContent=fmt(D.updated,{month:'long',day:'numeric',year:'numeric'});last0=E.flatMap(e=>e.when.map(w=>w[0])).sort().at(-1);try{area=JSON.parse(localStorage.getItem('ab-f')||'{}').area==='b'?'b':''}catch{}
  mark();place();route();if(view_==='home'){home();morder()}}).catch(()=>{$('n').textContent='The events could not load. Reload the page to try again.'});
 }
-</script></body></html>
+</script><script src="visits.js" defer></script></body></html>
