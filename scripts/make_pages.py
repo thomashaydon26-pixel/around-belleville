@@ -33,4 +33,9 @@ site = json.dumps({'@context': 'https://schema.org', '@type': 'WebSite', 'name':
 if 'schema.org' not in base: (P / 'index.html').write_text(swap(base, r'</head>', f'<script type="application/ld+json">{site}</script></head>'))
 (P / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{SITE}{v[0]}</loc><lastmod>{TODAY}</lastmod></url>\n' for v in pages.values()) + '</urlset>\n')
 (P / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+# a friendly page for addresses that do not exist
+links = ''.join(f'<li><a href="{v[0]}">{n}</a></li>' for v, n in zip(pages.values(), ('My Street', 'Buses', 'Events', 'Politics', 'Safety', 'Help')))
+(P / '404.html').write_text(f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page Not Found | Your Belleville</title><link rel="icon" href="/favicon.svg">
+<style>body{{margin:0;background:#0d5470;color:#fff;font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}main{{max-width:560px;margin:0 auto;padding:48px 20px}}h1{{font-size:32px;line-height:1.15;margin:0 0 12px}}ul{{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}}a{{display:flex;align-items:center;min-height:48px;padding:0 16px;border:1px solid #ffffff66;border-radius:8px;color:#fff;text-decoration:none;font-weight:600}}a:focus-visible,a:hover{{outline:3px solid #fff;outline-offset:2px}}</style></head>
+<body><main><h1>We could not find that page</h1><p>The link may be old, or the address may have a typo. Try one of these.</p><ul>{links}</ul></main></body></html>''')
 print('Made', ', '.join(v[0] for v in pages.values()), 'and the site map')

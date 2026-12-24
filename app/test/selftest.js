@@ -1,0 +1,13 @@
+(async () => { const wait = t => new Promise(r => setTimeout(r, t)), R = [], ck = (n, ok, g = '') => R.push({ n, ok: !!ok, g: String(g).slice(0, 300) }), $ = i => document.getElementById(i), C = window.Capacitor; if (sessionStorage.st) return; sessionStorage.st = 1; await wait(3500);
+  const send = () => fetch('/report', { method: 'POST', body: JSON.stringify(R, null, 1) }).catch(() => {});
+  try {
+    ck('the phone bridge is there', C?.isNativePlatform?.(), typeof C); ck('platform', true, C?.getPlatform?.()); ck('app features loaded', window.YBApp);
+    for (const i of ['nb', 'ne', 'np', 'ny', 'nz', 'nh']) { $(i).click(); await wait(700); ck('page ' + $(i).textContent, document.body.innerText.length > 500 && document.documentElement.scrollWidth <= innerWidth, location.pathname + ' ' + (document.documentElement.scrollWidth - innerWidth)) }
+    $('ha').value = '24 Dunbar St'; $('ha').form.requestSubmit(); await wait(1500); ck('an address works', $('h').textContent === '24 Dunbar St', $('h').textContent);
+    ck('the reminder button is the app’s own', $('gcal')?.textContent === 'Remind me the night before', $('gcal')?.textContent); ck('nothing sits under the clock or camera', document.querySelector('nav a').getBoundingClientRect().top > 30, document.querySelector('header').getBoundingClientRect().top + ' / nav ' + document.querySelector('nav a').getBoundingClientRect().top + ' / inset ' + getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top'));
+    const p = await C.nativePromise('LocalNotifications', 'checkPermissions', {}); ck('notifications are available', p.display, p.display);
+    if (p.display === 'granted') { $('gcal').click(); await wait(2500); const q = await C.nativePromise('LocalNotifications', 'getPending', {}); ck('reminders are really scheduled on the phone', q.notifications.length > 3, q.notifications.length + ' first: ' + JSON.stringify(q.notifications[0])); ck('and it says so', /On\./.test($('gcm').textContent) && $('gcal').textContent === 'Turn off reminders', $('gcm').textContent);
+      $('gcal').click(); await wait(1500); const z = await C.nativePromise('LocalNotifications', 'getPending', {}); ck('turning them off removes them', z.notifications.length === 0, z.notifications.length); $('gcal').click(); await wait(1500) }
+    const f = await C.nativePromise('Filesystem', 'writeFile', { path: 't.ics', data: 'x', directory: 'CACHE', encoding: 'utf8' }); ck('calendar files can be written', f.uri, f.uri);
+    ck('no errors', !(window.ybe?.length), JSON.stringify([...(window.ybe || [])]));
+  } catch (e) { ck('self-test finished', false, e?.message || JSON.stringify(e)) } scrollTo(0, 0); await send() })();

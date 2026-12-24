@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="colorPrimary">@color/yb</item><item name="colorPrimaryDark">@color/yb</item><item name="colorAccent">@color/yb</item><item name="android:windowBackground">@color/yb</item>
+  </style>
+  <style name="AppTheme.NoActionBar" parent="AppTheme"/>
+  <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/yb</item><item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+  </style>
+</resources>
