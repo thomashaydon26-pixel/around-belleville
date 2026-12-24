@@ -110,6 +110,10 @@ def run(quick):
         g.evaluate("dispatchEvent(new Event('pagehide'))"); g.wait_for_timeout(200); h = S['hits'][-1] if S['hits'] else {}
         check('the visit counter sends pages and taps, and nothing personal', set(h.get('p', {})) >= {'My Street', 'Buses', 'Events'} and 'Dunbar' not in json.dumps(h) and not re.search(r'cookie|@', json.dumps(h)), h)
         check('no errors along the way', not g.errors, g.errors); g.context.close()
+        S['hits'].clear(); g = page(ch, 390, 800, phone=True, at='/#help'); g.wait_for_timeout(600)
+        k = g.evaluate("(()=>{addEventListener('click',e=>e.preventDefault());const L=[...document.querySelectorAll('a[href^=\"tel:\"],a[target=_blank]')].filter(a=>a.offsetParent);L.forEach(a=>a.click());return L.length})()")
+        g.evaluate("dispatchEvent(new Event('pagehide'))"); g.wait_for_timeout(200); h = S['hits'][-1] if S['hits'] else {}
+        check('nothing tapped on Community Support is recorded', k > 2 and list(h.get('p', {})) == ['Help'] and not re.search(r'phone number|Followed a link', json.dumps(h)), (k, h)); g.context.close()
         S['hits'].clear(); g = page(ch, 390, 800, phone=True, at='/?count=off'); g.evaluate("document.getElementById('ne').click()"); g.wait_for_timeout(300); g.evaluate("dispatchEvent(new Event('pagehide'))"); g.wait_for_timeout(200)
         check('“Don’t count my visits” is respected', not S['hits'], S['hits']); g.context.close()
         g = page(ch, 390, 800, phone=True, at='/#all-events'); form = g.evaluate("[...document.querySelectorAll('#ae_c option')].map(o=>o.textContent).slice(1).sort().join()"); tiles = g.evaluate("[...document.querySelectorAll('#cats button')].map(b=>b.dataset.c).filter(Boolean).sort().join()")
