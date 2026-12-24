@@ -52,7 +52,7 @@ jobs:
         if: always()
         with: { name: android, path: app/out }
   iphone:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 40
     defaults: { run: { working-directory: app } }
     steps:

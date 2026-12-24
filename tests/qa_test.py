@@ -28,7 +28,7 @@ def want(x): return not pick or x in pick
 def A(ch, wk):
     print('A. Finding my street')
     AD = J('addr.json'); g = go(ch); H0 = g.inner_text('#h')
-    ck('A1', 'No address yet: the page asks for one and still shows today, events and questions', 'street' in H0 and g.is_visible('#ha') and g.is_visible('#tdy') and g.is_visible('#ask') and not g.is_visible('#nyc') and not g.is_visible('#nr'), H0)
+    ck('A1', 'No address yet: the page asks for one and still shows today, events and questions', 'street' in H0 and g.is_visible('#ha') and g.is_visible('#tdy') and g.is_visible('#ask') and not g.is_visible('#nr'), H0)
     bad = []
     for typed in ('24 Dunbar St', '24 dunbar st', '  24   Dunbar   Street ', '24 DUNBAR STREET', '24B Dunbar St', '24 Dunbar St.', '24 Dunbar St, Belleville', '24 Dunbar', '24 Dunbar St, Belleville, ON K8P 3R9', '24-Dunbar St', '#2 24 Dunbar St', '2-24 Dunbar St'):
         g = go(ch); h = addr(g, typed)
@@ -43,7 +43,7 @@ def A(ch, wk):
     ck('A3', 'Wrong, missing, odd or hostile addresses get a helpful message and nothing breaks', not bad, bad)
     g = go(ch); g.locator('#ha').press_sequentially('24 dunb'); g.wait_for_timeout(500); n = g.locator('#hd button').count(); g.locator('#hd button').first.click(); g.wait_for_timeout(600); ck('A4', 'Tapping a suggestion works', n and g.inner_text('#h') == '24 Dunbar St', g.inner_text('#h'))
     g.reload(); g.wait_for_timeout(1200); a = g.inner_text('#h'); tab(g, 'np'); s = g.input_value('#st'); tab(g, 'nb'); q = g.input_value('#baa') if g.locator('#baa').count() else ''; ck('A5', 'The address is remembered after a reload, and carries over to Politics and Buses', a == '24 Dunbar St' and 'Dunbar' in s and ('Dunbar' in q or 'Dunbar' in seen(g)), (a, s, q))
-    tab(g, 'nh'); g.click('#hc'); g.wait_for_timeout(300); c = g.evaluate("localStorage.getItem('ab-home')"); g.reload(); g.wait_for_timeout(1000); ck('A6', 'Change address clears it for good', c is None and g.is_visible('#ha') and not g.is_visible('#nyc'), c); g.context.close()
+    tab(g, 'nh'); g.click('#hc'); g.wait_for_timeout(300); c = g.evaluate("localStorage.getItem('ab-home')"); g.reload(); g.wait_for_timeout(1000); ck('A6', 'Change address clears it for good', c is None and g.is_visible('#ha'), c); g.context.close()
     g = go(ch, init="for(const k of['getItem','setItem','removeItem'])Storage.prototype[k]=()=>{throw new DOMException('blocked','SecurityError')}"); h = addr(g, '24 Dunbar St'); [tab(g, i, 300) for i in T.TABS]; ck('A7', 'Works when the browser blocks saving (private mode)', h == '24 Dunbar St' and not g.errors, (h, g.errors)); g.context.close()
     # a spread of real addresses
     g = go(ch); L = g.evaluate("(async()=>{const d=await(await fetch('/addr.json')).json();return Object.keys(d.a)})()"); random.seed(7); bad = []; n = 0
@@ -51,7 +51,7 @@ def A(ch, wk):
         r = g.evaluate("""st=>{const x=nums(st);if(!x.length)return null;const a=x[Math.floor(x.length/2)];setA(a.n+' '+a.s);return null}""", st) if False else None
         g.evaluate("""st=>{const i=document.getElementById('ha');document.getElementById('hf').hidden=false;i.value='1 '+st;i.dispatchEvent(new Event('input',{bubbles:true}))}""", st); b = g.locator('#hd button')
         if not b.count(): bad.append((st, 'no suggestion', g.inner_text('#hm'))); continue
-        b.first.evaluate('e=>e.click()'); g.wait_for_timeout(25); n += 1; t = g.evaluate("[document.getElementById('hg').innerText,document.getElementById('nyc').innerText,document.getElementById('ycl').innerText,document.getElementById('hs').innerText].join(' ## ')")
+        b.first.evaluate('e=>e.click()'); g.wait_for_timeout(25); n += 1; t = g.evaluate("[document.getElementById('hg').innerText,document.getElementById('ycl').innerText,document.getElementById('hs').innerText].join(' ## ')")
         if BAD.search(t) or not re.search(r'Ward [12]\b', t) or len(t) < 300 or g.errors: bad.append((st, t[:120], g.errors[-1:]))
         g.evaluate("document.getElementById('hc').click()")
     ck('A8', f'{n} addresses on random streets all give a full, sensible answer', not bad and n > 120, bad[:6]); g.context.close()
@@ -136,7 +136,7 @@ def E_(ch, wk):
         g.evaluate("i=>{location.hash='event-'+i}", e['id']); g.wait_for_timeout(45); t = g.inner_text('#dlg') if g.is_visible('#dlg') else ''
         if e['t'][:20] not in t or BAD.search(t) or 'Where' not in t: bad.append((e['id'], t[:80]))
         for h in g.evaluate("[...document.querySelectorAll('#dlg a')].map(a=>a.href)"):
-            if not re.match(r'https?://', h): bad.append((e['id'], h))
+            if not re.match(r'https?://|mailto:|tel:', h): bad.append((e['id'], h))
     ck('E7', f'All {len(ids)} upcoming events open with a name, place and working-looking links', not bad and not g.errors, (bad[:6], g.errors[:2])); shut(g)
     g.evaluate("location.hash='event-no-such-event'"); g.wait_for_timeout(400); ck('E8', 'A link to an event that no longer exists shows Events, not an error', not g.is_visible('#dlg') and not g.errors and g.is_visible('#evv'), g.errors); g.context.close()
     g = go(ch, '/#event-' + ids[0]['id'], when='2026-12-24T09:00:00-05:00')
@@ -154,6 +154,7 @@ def E_(ch, wk):
         g.fill('#ae_t', 'Neighbourhood Board Game Night'); g.fill('#aew input[type=date]', d); g.fill('#aew input[type=time] >> nth=0', '18:30'); g.select_option('#ae_c', 'Other'); g.fill('#ae_d', 'Bring a game or learn a new one.'); g.check('#ae_f'); g.fill('#ae_v', 'Hall'); g.fill('#ae_a', '36 Bridge St E'); g.fill('#ae_o', 'Eastside'); g.fill('#ae_n', 'Sam Tester'); g.fill('#ae_e', 'sam@example.com'); g.fill('#ae_h', '613 555 0142'); g.check('#ae_k')
     fill(g); g.click('#aes'); g.wait_for_timeout(900); m = g.inner_text('#aem'); keep = g.input_value('#ae_t'); ck('E11', 'If sending fails, the form says so and keeps what was typed', m and keep and not g.is_visible('#aeo') and g.is_enabled('#aes'), (m, keep)); g.context.close()
     T.S['sent'].clear(); g = go(ch, '/events/'); g.click('#aeb'); g.wait_for_timeout(250); fill(g); g.evaluate("(b=>{b.click();b.click();b.click()})(document.getElementById('aes'))"); g.wait_for_timeout(900); ck('E12', 'Tapping Send three times sends one event', len(T.S['sent']) == 1, len(T.S['sent'])); g.context.close(); T.S['open'] = False
+    g = go(ch, '/events/'); g.evaluate("location.hash='event-'+document.querySelector('.ev[data-id]').dataset.id"); g.wait_for_timeout(500); m = g.evaluate("[...document.querySelectorAll('#dlg a[href^=mailto]')].at(-1)?.href||''"); ck('E13', 'An event can be reported by email, and the page has a contact address', 'Problem%20with%20an%20event' in m and g.locator('footer a[href^="mailto:"]').count() == 1, m); g.context.close()
 
 def P(ch, wk):
     print('P. Politics'); Q = J('politics.json'); names = {c[0] for c in Q['council']} | {c[0] for c in Q['former']}; bad = []

@@ -34,7 +34,7 @@ if 'schema.org' not in base: (P / 'index.html').write_text(swap(base, r'</head>'
 (P / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{SITE}{v[0]}</loc><lastmod>{TODAY}</lastmod></url>\n' for v in pages.values()) + '</urlset>\n')
 (P / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
 # the privacy page: linked from the site and required by both app stores. Keep it true: change it whenever what we collect changes.
-CONTACT = ''      # an email address people can write to. The app stores need one before the app can be sent in
+CONTACT = 'yourcommunitydashboard@gmail.com'      # an email address people can write to. Also in the page footer and event windows
 PRIVACY = [
     ('The short version', ['You do not need an account. We do not sell anything, show ads, or set cookies.', 'Your home address stays on your own phone or computer. It is never sent to us.']),
     ('What stays on your device', ['Your address, saved events and choices are kept only in your browser or app. Press Change address, clear your browser’s data, or delete the app to remove them.', 'In the app, garbage reminders are set on your phone. We cannot see them.']),
