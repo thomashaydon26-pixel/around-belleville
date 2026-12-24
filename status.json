@@ -2,16 +2,16 @@
  "jobs": {
   "police.json": {
    "name": "Police reports",
-   "good": "2026-12-24T19:05:23Z",
-   "tried": "2026-12-24T19:05:23Z",
+   "good": "2026-12-24T22:49:02Z",
+   "tried": "2026-12-24T22:49:02Z",
    "error": "",
    "note": "",
    "limit": 50
   },
   "notices.json": {
    "name": "Police notices",
-   "good": "2026-12-24T19:05:23Z",
-   "tried": "2026-12-24T19:05:23Z",
+   "good": "2026-12-24T22:49:02Z",
+   "tried": "2026-12-24T22:49:02Z",
    "error": "",
    "note": "",
    "limit": 74
@@ -33,5 +33,5 @@
    "limit": 74
   }
  },
- "at": "2026-12-24T21:20:08Z"
+ "at": "2026-12-24T22:49:02Z"
 }
