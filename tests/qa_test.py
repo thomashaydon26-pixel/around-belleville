@@ -191,7 +191,7 @@ def P(ch, wk):
 def F(ch, wk):
     print('F. Safety'); g = go(ch, '/safety/'); bad = []; tot = {}
     for w in g.evaluate("[...document.querySelectorAll('#sfw button')].map(b=>b.dataset.w)"):
-        g.locator(f'#sfw [data-w="{w}"]').click(); g.wait_for_timeout(250); n = g.evaluate("[...document.querySelectorAll('#sft button')].map(b=>+(b.innerText.match(/\\d+/)||[0])[0])"); tot[w] = sum(n)
+        g.locator(f'#sfw [data-w="{w}"]').click(); g.wait_for_timeout(250); n = g.evaluate("[...document.querySelectorAll('#sft button[data-k]')].map(b=>+(b.innerText.match(/\\d+/)||[0])[0])"); tot[w] = sum(n)
         if BAD.search(seen(g)): bad.append(w)
         for i in range(len(n)): g.locator('#sft button').nth(i).evaluate('e=>e.click()'); g.wait_for_timeout(60); g.locator('#sft button').nth(i).evaluate('e=>e.click()')
     v = [tot[k] for k in sorted(tot, key=int)]; ck('F1', 'Longer periods never show fewer reports, and every type opens', v == sorted(v) and not bad and not g.errors, (tot, bad, g.errors))
