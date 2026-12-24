@@ -66,5 +66,7 @@ for f, name, fn, limit in JOBS:
             st['jobs'][f] = {**dict(good=''), **o, 'name': name, 'tried': iso(NOW), 'error': str(x)[:200], 'limit': limit}
             if turn == 1 and f == 'bus.json': time.sleep(20)     # one more try. Police and event sites are only asked once a run.
             else: break
+try: run(PY, 'scripts/police_photos.py')
+except Exception as x: print('PROBLEM: police photos', x)     # the page then asks the police website for them
 st['at'] = iso(NOW); (KEEP / 'status.json').write_text(json.dumps(st, ensure_ascii=False, indent=1)); (PUB / 'status.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
 print(json.dumps({k: v.get('error') or 'ok' for k, v in st['jobs'].items()}))

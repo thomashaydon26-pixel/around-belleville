@@ -102,3 +102,11 @@ To run them yourself: `pip install playwright && playwright install chromium web
 ## Kinds of event
 
 Every event in `public/events.json` has one of these as its `cat`, spelled exactly like this: Music & shows, Seasonal & markets, Sports, Kids & family, Art & film, Classes & talks, Clubs & social, Food & drink, Health & outdoors, Community & causes (fundraisers, town meetings, volunteer days, memorials, events run by faith groups), Other (only when nothing else fits). The same list is in `public/index.html`, `worker/events.js` and `scripts/update_events.py`. All eleven may be used, even one with no events yet. `scripts/check_site.py` stops a release if an event uses anything else.
+
+## Police requests for help
+`scripts/update_police.py` also finds posts where police ask the public for information, video or help identifying someone. They show on the Safety page in police's own words, with the names and photos police chose to share, and nothing added. No AI touches them.
+- They come from the police feed at every update, so if police edit or remove a post, our copy changes too.
+- They drop off after 45 days, or 14 for a missing person, and sooner if a later post says the person was found.
+- For children and teenagers we show only a link to the police post.
+- Photos are copied to `public/ph/` at each update by `scripts/police_photos.py` and leave with their case. They are never saved in this repository, and search engines are told not to list them.
+- To take one down by hand, add its `id` from `police.json` to a list in `data/police_skip.json`, like `["8dbc88e0"]`.
