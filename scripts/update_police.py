@@ -1,6 +1,6 @@
 """Daily updater for the Safety page.
 
-Reads the Belleville Police Service's public news feed (two small requests a day) and keeps only
+Reads the Belleville Police Service's public news feed (two small requests each time a new brief is out, and twice a day in any case) and keeps only
 type, date, time, rough place and a link. Names, ages, charges and story text are never saved.
 Private reports, and any report it cannot sort, are only counted.
 
@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'police.json'
 FEED = 'https://www.bellevilleps.ca/category/daily-police-brief/feed/'
-AGENT = 'YourBelleville/1.0 (community site; reads the daily briefs once a day)'
+AGENT = 'YourBelleville/1.0 (community site; reads the daily briefs)'
 
 def fetch(url):
     try:

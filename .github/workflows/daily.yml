@@ -4,6 +4,11 @@ on:
     - cron: '17 17 * * *'   # 12:17 pm in winter and 1:17 pm in summer, after police post
     - cron: '47 9 * * *'    # early morning, so the day starts fresh and a missed run is caught
   workflow_dispatch:
+    inputs:
+      police:
+        description: Update only the police reports
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
@@ -31,7 +36,7 @@ jobs:
       - name: Update what is due. A source that fails keeps its last good copy
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python scripts/build.py /tmp/keep ${{ github.event_name != 'push' && '--all' || '' }}
+        run: python scripts/build.py /tmp/keep ${{ inputs.police && '--police' || github.event_name != 'push' && '--all' || '' }}
       - name: Tell the site where alerts and live buses are
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - name: Make a page for each tab, and the site map for search engines

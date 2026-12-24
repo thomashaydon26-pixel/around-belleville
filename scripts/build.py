@@ -43,6 +43,7 @@ def events():
     return 'Last good copy used for ' + out.split('NOTE: ')[-1].splitlines()[0] if 'NOTE: ' in out else ''
 #      file            name                        updater   alert after this many hours without a good update
 JOIN = False
+ONLY = '--police' in sys.argv     # a new police brief came out: update the police files and keep the last good copy of the rest
 JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74)]
 
 HAND = TMP / 'hand-events.json'; shutil.copy(PUB / 'events.json', HAND)   # the hand-made list, before it is joined with the rest
@@ -51,8 +52,8 @@ for f, name, fn, limit in JOBS:
     o = st['jobs'].get(f, {}); good = KEEP / f
     if good.exists(): shutil.copy(good, PUB / f)
     fresh = o.get('good') and not o.get('error') and NOW - D.datetime.fromisoformat(o['good'].replace('Z', '+00:00')) < D.timedelta(hours=3)
-    if fresh and not ALL:
-        print('==', name, 'is fresh')
+    if (o.get('good') and not o.get('error') and f not in ('police.json', 'notices.json')) if ONLY else fresh and not ALL:
+        print('==', name, 'is kept' if ONLY else 'is fresh')
         if f == 'events.json': JOIN = True; events()            # the hand-made list may have changed, so join it again
         continue
     print('==', name); before = (PUB / f).read_bytes() if (PUB / f).exists() else None
