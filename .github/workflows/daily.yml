@@ -51,7 +51,7 @@ jobs:
           python tests/site_test.py ${{ github.event_name != 'push' && 'quick' || '' }} || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py quick)
       - name: Test the event form, visit counter and dashboard code when it has changed
         if: github.event_name == 'push'
-        run: python tests/police_test.py && python tests/worker_test.py
+        run: python tests/police_test.py && python tests/bins_test.py && python tests/worker_test.py
       - name: Save the good copies
         env:
           REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
