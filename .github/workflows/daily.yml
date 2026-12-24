@@ -41,7 +41,8 @@ jobs:
       - name: Open every page in real browsers (Chrome's and Safari's engines) before it goes online
         run: |
           pip install -q playwright==1.63.0
-          python -m playwright install --with-deps chromium webkit > /dev/null
+          get() { timeout 240 python -m playwright install --with-deps chromium webkit > /dev/null; }
+          get || (echo "The browser download stalled, trying again" && sleep 10 && get)
           python tests/site_test.py ${{ github.event_name != 'push' && 'quick' || '' }} || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py quick)
       - name: Test the event form, visit counter and dashboard code when it has changed
         if: github.event_name == 'push'
