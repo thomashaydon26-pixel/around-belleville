@@ -1,0 +1,13 @@
+name: Check that a police photo loads
+on: { push: { branches: [probe] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          mkdir o; curl -s -o o/p.png -A 'YourBelleville/1.0 (community site; reads the daily briefs)' -w 'PHOTO %{http_code} %{content_type} %{size_download}\n' https://www.bellevilleps.ca/wp-content/uploads/2026/11/Picture1.png
+          curl -s -o /dev/null -e https://yourbelleville.ca/ -A 'Mozilla/5.0' -w 'FROM OUR PAGE %{http_code} %{content_type}\n' https://www.bellevilleps.ca/wp-content/uploads/2026/11/Picture1.png
+      - uses: actions/upload-artifact@v4
+        with: { name: photo, path: o, retention-days: 1 }
