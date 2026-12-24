@@ -77,7 +77,7 @@ def C(b):
     g = go(b, '/'); g.click('#nz'); g.wait_for_timeout(700); ck('C7', 'The tab opens it, the heading matches, and old links still work', g.inner_text('#h') == 'Community Support in Belleville' and go(b, '/#help').inner_text('#h') == 'Community Support in Belleville', g.inner_text('#h'))
     bad = []
     for w in (320, 344, 360, 375, 390, 430, 700, 701, 768, 900, 1024):
-        g = go(b, '/', w, 800, w < 901); q = g.evaluate("(()=>{const a=[...document.querySelectorAll('.top nav a,.brand')].filter(e=>e.offsetParent).map(e=>[e.id||'brand',e.getBoundingClientRect()]);const o=[];for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i][1],q=a[j][1];if(p.right>q.left+1&&q.right>p.left+1&&p.bottom>q.top+1&&q.bottom>p.top+1)o.push(a[i][0]+'/'+a[j][0])}return[o,document.documentElement.scrollWidth-innerWidth]})()")
+        g = go(b, '/', w, 800, w < 901); g.add_style_tag(content='.top *{font-family:Verdana,"DejaVu Sans",sans-serif!important}' if w < 701 else '/**/'); g.wait_for_timeout(100); q = g.evaluate("(()=>{const a=[...document.querySelectorAll('.top nav a,.brand')].filter(e=>e.offsetParent).map(e=>[e.id||'brand',e.getBoundingClientRect()]);const o=[];for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i][1],q=a[j][1];if(p.right>q.left+1&&q.right>p.left+1&&p.bottom>q.top+1&&q.bottom>p.top+1)o.push(a[i][0]+'/'+a[j][0])}return[o,document.documentElement.scrollWidth-innerWidth]})()")
         if q[0] or q[1] > 0: bad.append((w, q))
     ck('C8', 'The menu fits without overlapping at 11 widths from 320 to 1024', not bad, bad)
 def G(b):
