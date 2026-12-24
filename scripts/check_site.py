@@ -23,7 +23,8 @@ PG = json.loads(re.search(r'id="pages">(.*?)</script>', h, re.S)[1]); xml = (P /
 for k, v in PG.items():
     f = P / v[0].strip('/') / 'index.html'; t = f.read_text() if f.exists() else ''; u = f'https://yourbelleville.ca{v[0]}'
     need(f'<link rel="canonical" href="{u}">' in t and f'<loc>{u}</loc>' in xml and 'noindex' not in t.split('</head>')[0], f'the {k} page is not ready for search engines')
-need('Disallow' not in ((P / 'robots.txt').read_text() if (P / 'robots.txt').exists() else 'Disallow'), 'robots.txt is missing or turns search engines away')
+need('Disallow' not in ((P / 'robots.txt').read_text() if (P / 'robots.txt').exists() else 'Disallow').replace('Disallow: /ph/\n', ''),   # only the police photos may be kept out of search
+     'robots.txt is missing or turns search engines away')
 for i, s in enumerate([x for x in re.findall(r'<script>(.*?)</script>', re.sub(r'<style>.*?</style>', '', h, flags=re.S), re.S)] + [(P / 'visits.js').read_text()]):
     with tempfile.NamedTemporaryFile('w', suffix='.js') as t:
         t.write(s); t.flush(); r = S.run(['node', '--check', t.name], capture_output=True, text=True); need(r.returncode == 0, f'script {i} has an error: ' + r.stderr[-300:])
