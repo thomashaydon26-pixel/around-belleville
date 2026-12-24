@@ -1,7 +1,7 @@
 """Test server: the site copy, plus a self-test the app runs inside itself and reports back."""
 import http.server, sys, json, os
 from pathlib import Path
-ROOT, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]); T = (Path(__file__).parent / 'selftest.js').read_text(); os.chdir(ROOT)
+ROOT, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(); T = (Path(__file__).parent / 'selftest.js').read_text(); os.chdir(ROOT)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s, *a): pass
     def do_GET(s):

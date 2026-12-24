@@ -16,7 +16,7 @@
         if (tap) { const p = await call('LocalNotifications', 'requestPermissions'); if (p.display !== 'granted') return say('Notifications are off for this app. Turn them on in your phone’s settings.') }
         if (droid) await call('LocalNotifications', 'createChannel', { id: 'garbage', name: 'Garbage night', description: 'The evening before your pickup', importance: 4 });
         await clear();
-        const list = days.map(([d, day], i) => ({ id: 100 + i, title: 'Garbage out tonight', body: `Pickup is ${day}. Out by 7 am.`, ...(droid ? { channelId: 'garbage' } : {}), schedule: { at: new Date(d + 'T19:00:00').toISOString(), allowWhileIdle: true } })).filter(x => Date.parse(x.schedule.at) > Date.now()).slice(0, 50);
+        const list = days.map(([d, day], i) => ({ id: 100 + i, title: 'Garbage out tonight', body: `Pickup is ${day}. Out by 7 am.`, isExactNotification: false, ...(droid ? { channelId: 'garbage' } : {}), schedule: { at: new Date(d + 'T19:00:00').toISOString(), allowWhileIdle: true } })).filter(x => Date.parse(x.schedule.at) > Date.now()).slice(0, 50);
         if (list.length) await call('LocalNotifications', 'schedule', { notifications: list });
         set(true); paint(); if (tap) say('On. We’ll remind you at 7 pm the night before.');
       } catch (e) { console.error('reminders ' + (e?.message || e)); if (tap) say('That did not work. Try again.') }
