@@ -12,7 +12,7 @@ class Stand(http.server.BaseHTTPRequestHandler):
     def log_message(s, *a): pass
     def out(s, o):
         b = json.dumps(o).encode(); s.send_response(200); s.send_header('content-type', 'application/json'); s.send_header('content-length', str(len(b))); s.end_headers(); s.wfile.write(b)
-    def do_GET(s): s.out(json.loads((ROOT / 'public/events.json').read_text()))
+    def do_GET(s): s.out([{'id': 'one'}, {'id': 'two'}] if s.path == '/polls.json' else json.loads((ROOT / 'public/events.json').read_text()))
     def do_POST(s):
         b = json.loads(s.rfile.read(int(s.headers['content-length'])))
         if s.path == '/mail': mails.append(b); return s.out({'id': 'x'})
@@ -31,7 +31,7 @@ def check(name, ok, got=''):
 
 def main():
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8801), Stand).serve_forever, daemon=True).start()
-    keep = tempfile.mkdtemp(); V = {'STATS_KEY': KEY, 'RESEND_KEY': 'stand-in', 'ANTHROPIC_API_KEY': 'stand-in', 'MAIL_URL': M + '/mail', 'AI_URL': M + '/ai', 'SITE_EVENTS': M + '/events.json'}
+    keep = tempfile.mkdtemp(); V = {'STATS_KEY': KEY, 'RESEND_KEY': 'stand-in', 'ANTHROPIC_API_KEY': 'stand-in', 'MAIL_URL': M + '/mail', 'AI_URL': M + '/ai', 'SITE_EVENTS': M + '/events.json', 'SITE_DATA': M}
     cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
     w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
     try:
@@ -124,6 +124,17 @@ def run():
     check('refuses a visit from elsewhere', call('/hit', hit, {'origin': 'https://evil.example'})[0] == 403)
     check('refuses a visit that makes no sense', call('/hit', {**hit, 'i': 'x'})[0] == 400 and call('/hit', {**hit, 'p': {'Admin': 1}})[0] == 400 and call('/hit', raw=b'[')[0] == 400)
     D = json.loads(call('/stats/data', h=A)[1]); check('the visit is counted, with code stripped', len(D['rows']) == 1 and '<' not in json.dumps(D['rows']), D['rows'])
+
+    print('How would you vote')
+    check('starts with no votes', call('/poll/all')[1] == '{"t":{}}')
+    for b in ({'id': 'one', 'v': 2}, {'id': 'one', 'v': '1'}, {'id': 'one'}, {'id': 5, 'v': 1}, [1], None): check(f'refuses {json.dumps(b)}', call('/poll', b, raw=b'null' if b is None else None)[0] == 400)
+    check('refuses a made-up question', call('/poll', {'id': "x'; DROP TABLE pv;--", 'v': 1})[0] == 404)
+    check('refuses other websites and long messages', call('/poll', {'id': 'one', 'v': 1}, {'origin': 'https://evil.example'})[0] == 403 and call('/poll', {'id': 'x' * 400, 'v': 1})[0] == 413)
+    s, t, _ = call('/poll', {'id': 'one', 'v': 1}); check('a yes is counted and the totals come back', s == 200 and json.loads(t)['t'] == {'one': [1, 0]}, t)
+    check('a no is counted', json.loads(call('/poll', {'id': 'one', 'v': 0})[1])['t'] == {'one': [1, 1]})
+    x = [call('/poll', {'id': 'one', 'v': 1})[0] for _ in range(8)]; check('one connection cannot flood a question', x == [200] * 4 + [429] * 4, x)
+    check('but can still answer the others', call('/poll', {'id': 'two', 'v': 0})[0] == 200)
+    check('only totals are public', call('/poll/all')[1] == '{"t":{"one":[5,1],"two":[0,1]}}', call('/poll/all')[1])
 
     print('Guessing the password')
     x = [call('/stats/data', h={'authorization': f'Bearer guess-number-{i}', 'origin': U})[0] for i in range(12)]; check('ten wrong guesses lock the door', x[:10] == [401] * 10 and x[10:] == [429, 429], x)

@@ -3,6 +3,7 @@
 // The feed is read at most once every 20 seconds per location, however many people are looking.
 import { stats, Stats } from './stats.js';
 import { events } from './events.js';
+import { poll } from './poll.js';
 export { Stats };
 const REPO = 'thomashaydon26-pixel/around-belleville';
 const FEED = 'https://metrolinx.tmix.se/gtfs-realtime-belleville/';
@@ -79,7 +80,7 @@ export async function build(get = fetch, now = Date.now() / 1000) {
 const head = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=15' };
 export default {
   async fetch(req, env, ctx) {
-    const s = await events(req, env) || await stats(req, env); if (s) return s;                    // the visit counter
+    const s = await events(req, env) || await poll(req, env) || await stats(req, env); if (s) return s;                    // the visit counter
     if (req.method !== 'GET') return new Response('Not allowed', { status: 405 });
     if (new URL(req.url).pathname !== '/buses.json') return new Response('Your Belleville live bus relay', { status: 404 });
     const key = new Request(new URL('/buses.json', req.url)), back = new Request(new URL('/buses-last.json', req.url)), kept = await caches.default.match(key);

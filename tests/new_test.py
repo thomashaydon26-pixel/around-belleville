@@ -157,7 +157,40 @@ def G(b):
     for _ in range(4): Q.shut(g); g.click('.binb'); g.wait_for_timeout(60)
     g.fill('#bnq', 'x' * 60 + ' ' + '🎄'); g.wait_for_timeout(100); ck('G6', 'Opening and closing fast, very long words and emoji cause no trouble', not g.errors and g.evaluate("(()=>{const d=document.getElementById('dlg');return d.scrollWidth<=d.clientWidth})()"), g.errors)
 def V(b):
-    print('V. How Would You Vote? (private draft only)'); ck('V1', 'Public site: voting is off and no trace of it shows', all(not (lambda g: g.is_visible('#politics-poll') or 'How Would You Vote' in g.evaluate('document.body.innerText'))(go(b, '/politics/', w, 900, w < 900)) for w in (390, 1280)) and not (T.O / 'polls.json').exists())
+    print('V. How Would You Vote?'); qs = json.loads((T.O / 'polls.json').read_text()); PD = json.loads((T.O / 'politics.json').read_text())['votes']
+    ck('V0', 'Every question matches one recorded council vote', all(sum(v['d'] == q['d'] and v['n'] == q['n'] for v in PD) == 1 for q in qs) and len({q['id'] for q in qs}) == len(qs))
+    def open_(mode='ok', w=390, start={}):
+        Vt = {k: list(v) for k, v in start.items()}; sent = []
+        def h(r):
+            q = r.request; H = {'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type'}
+            if q.method == 'OPTIONS': return r.fulfill(status=204, headers=H)
+            if mode == 'down': return r.fulfill(status=500, body='x', headers=H)
+            if q.method == 'POST':
+                b_ = json.loads(q.post_data); sent.append(b_)
+                if mode == 'full': return r.fulfill(status=429, body=json.dumps({'error': 'There have already been several votes on this question from your internet connection.'}), headers=H, content_type='application/json')
+                t = Vt.setdefault(b_['id'], [0, 0]); t[1 - b_['v']] += 1
+            r.fulfill(body=json.dumps({'ok': 1, 't': Vt}), headers=H, content_type='application/json')
+        c = b.new_context(viewport=dict(width=w, height=900), is_mobile=w < 900, has_touch=w < 900, timezone_id='America/Toronto'); g = c.new_page(); g.errors = []; g.on('pageerror', lambda e: g.errors.append(str(e)[:200])); g.route('**/*', T.route); g.route('**/config.json', lambda r: r.fulfill(body=json.dumps({'bus': 'https://w.example/buses.json'}), content_type='application/json')); g.route('https://w.example/**', lambda r: r.abort()); g.route('**/poll', h); g.route('**/poll/all', h)
+        g.goto(T.SITE + '/politics/', wait_until='commit'); g.wait_for_timeout(1500); return g, sent
+    bad = []; T.S['hits'].clear()
+    for w in (360, 768, 1280):
+        g, sent = open_(w=w, start={qs[0]['id']: [30, 10]})
+        if not g.is_visible('#politics-poll'): bad.append((w, 'not shown', g.errors)); continue
+        t0 = g.inner_text('#pq')
+        if re.search(r'\d+%|\bPassed\b|Defeated', t0): bad.append((w, 'result shows before voting', t0))
+        for k, q in enumerate(qs):
+            g.locator('#pq [data-v="%d"]' % (k % 2)).click(); g.wait_for_timeout(200); t = g.inner_text('#pq'); v = next(v for v in PD if v['d'] == q['d'] and v['n'] == q['n'])
+            if sent[-1] != {'id': q['id'], 'v': k % 2} or f"{len(v['f'])} yes" not in t or f"{len(v['a'])} no" not in t or Q.BAD.search(t) or 'Made-up' in t or bool(v.get('link')) != ('news report' in t): bad.append((w, q['id'], sent[-1], t[:300]))
+            if not k and ('30 yes' not in t and '73% yes' not in t or 'agree with council' not in t): bad.append((w, 'totals', t[:300]))
+            if g.evaluate(T.WIDE) > 0 or g.errors: bad.append((w, 'wide or error', g.errors))
+            if k < len(qs) - 1: g.click('#pq [data-g="1"]'); g.wait_for_timeout(80)
+        if 'answered them all' not in g.inner_text('#pq'): bad.append((w, 'end'))
+        g.evaluate("dispatchEvent(new Event('pagehide'))"); g.reload(); g.wait_for_timeout(1500)
+        if g.locator('#pq [data-v]').count(): bad.append((w, 'answers forgotten'))
+        g.context.close()
+    ck('V1', 'Voting works from first question to last, with council’s real result, and is remembered', not bad, bad); ck('V3', 'The visit counter never says how anyone voted', not re.search(r'\bYes\b|\bNo\b|poll|vote\W+(yes|no)', json.dumps(T.S['hits']), re.I), T.S['hits'][-1:])
+    g, _ = open_('down'); ck('V4', 'If the vote counter is down, the section hides and the rest of Politics is fine', not g.is_visible('#politics-poll') and g.is_visible('#politics-votes') and not g.errors, g.errors)
+    g, _ = open_('full'); g.locator('#pq [data-v="1"]').click(); g.wait_for_timeout(300); ck('V5', 'A refused vote says why and is not remembered', 'several votes' in g.inner_text('#pq') and g.locator('#pq [data-v]').count() == 2 and qs[0]['id'] not in (g.evaluate("localStorage.getItem('ab-polls')") or ''))
     if not DR.is_dir(): return
     P = json.loads((DR / 'polls.json').read_text()); qs = P if isinstance(P, list) else P.get('polls') or P.get('q'); bad = []
     for w, ph in ((390, True), (1280, False)):

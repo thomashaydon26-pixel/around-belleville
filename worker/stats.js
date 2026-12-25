@@ -2,6 +2,7 @@
 // no name, address, IP address, cookie or lasting ID. The owner reads it at /stats with a password (secret STATS_KEY).
 import page from './stats-page.js';
 import { evInit, evTidy, evHandle, evList, evAll } from './events.js';
+import { pInit, pTidy, pHandle } from './poll.js';
 const SITE = /^https?:\/\/(www\.)?yourbelleville\.ca$/;
 export const PAGES = ['My Street', 'Buses', 'Events', 'Politics', 'Safety', 'Help'];
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -24,11 +25,11 @@ export class Stats {
   constructor(state, env) {
     this.sql = state.storage.sql; this.env = env; this.day = 0; this.writes = 0; this.miss = new Map();
     this.sql.exec('CREATE TABLE IF NOT EXISTS v(h INTEGER,i TEXT,t0 INTEGER,t1 INTEGER,n INTEGER,s TEXT,g TEXT,d TEXT,sec INTEGER,p TEXT,a TEXT,PRIMARY KEY(h,i)) WITHOUT ROWID');
-    evInit(this.sql);
+    evInit(this.sql); pInit(this.sql);
   }
   async fetch(req) {
     const u = new URL(req.url), now = Date.now(), d = Math.floor(now / 864e5);
-    if (d !== this.day) { this.day = d; this.writes = 0; this.miss.clear(); this.sql.exec('DELETE FROM v WHERE h<?', Math.floor(now / 36e5) - 400 * 24); evTidy(this.sql); }
+    if (d !== this.day) { this.day = d; this.writes = 0; this.miss.clear(); this.sql.exec('DELETE FROM v WHERE h<?', Math.floor(now / 36e5) - 400 * 24); evTidy(this.sql); pTidy(this.sql); }
     if (u.pathname === '/hit') {
       if (++this.writes > 60000) return J({ ok: 0 }, 429);            // stays inside the free plan
       let r; try { r = row(JSON.parse(await req.text()), now); } catch { }
@@ -37,6 +38,7 @@ export class Stats {
       return J({ ok: 1 });
     }
     if (u.pathname.startsWith('/ev/') && u.pathname !== '/ev/act') return evHandle(this, req, u);   // Add an Event
+    if (u.pathname.startsWith('/po/')) return pHandle(this, req, u);                                  // how would you vote
     // the dashboard's data, after the password check. Ten wrong tries from one place pause that place until tomorrow or a restart.
     const ip = req.headers.get('x-from') || '';
     if ((this.miss.get(ip) || 0) >= 10) return J({ wait: 1 }, 429);

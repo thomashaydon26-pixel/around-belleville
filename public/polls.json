@@ -1,0 +1,44 @@
+[
+{
+"id": "queen-mary-park",
+"d": "2026-10-13",
+"n": 10,
+"q": "Should the old Queen Mary School building’s part of the site become parkland?",
+"x": "The other option was up to 55 more homes there. A 90-unit apartment building is going ahead on another part of the site."
+},
+{
+"id": "doctor-money",
+"d": "2026-09-14",
+"n": 15,
+"q": "Should the City add up to $160,000 to recruit doctors?",
+"x": "The money would come from the speed-camera reserve account."
+},
+{
+"id": "development-charges",
+"d": "2026-06-15",
+"n": 3,
+"q": "Should the City apply to cut the fees builders pay on new development, for three years?",
+"x": "The cut would be 100% in the first year, 50% in the second and 30% in the third, through a Canada-Ontario program."
+},
+{
+"id": "downtown-cleaning",
+"d": "2026-02-25",
+"n": 31,
+"q": "Should the City reverse a $15,000 cut to downtown cleaning?",
+"x": "This was part of the 2026 budget."
+},
+{
+"id": "bag-tags",
+"d": "2026-02-25",
+"n": 29,
+"q": "Should the City cancel a 50-cent increase to garbage bag tags?",
+"x": "This was part of the 2026 budget."
+},
+{
+"id": "water-delivery",
+"d": "2026-12-14",
+"n": 99,
+"q": "Should the City plan a temporary water-delivery service for west-end homes?",
+"x": "It would run until there is a permanent supply, with a monthly charge. Staff had suggested using the bulk water stations we already have."
+}
+]
