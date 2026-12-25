@@ -2,36 +2,36 @@
  "jobs": {
   "police.json": {
    "name": "Police reports",
-   "good": "2026-12-25T02:19:14Z",
-   "tried": "2026-12-25T02:19:14Z",
+   "good": "2026-12-25T05:29:08Z",
+   "tried": "2026-12-25T05:29:08Z",
    "error": "",
    "note": "",
    "limit": 50
   },
   "notices.json": {
    "name": "Police notices",
-   "good": "2026-12-25T02:19:14Z",
-   "tried": "2026-12-25T02:19:14Z",
+   "good": "2026-12-25T05:29:08Z",
+   "tried": "2026-12-25T05:29:08Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "bus.json": {
    "name": "Bus timetable",
-   "good": "2026-12-25T02:19:14Z",
-   "tried": "2026-12-25T02:19:14Z",
+   "good": "2026-12-25T05:29:08Z",
+   "tried": "2026-12-25T05:29:08Z",
    "error": "",
    "note": "",
    "limit": 170
   },
   "events.json": {
    "name": "Events",
-   "good": "2026-12-25T02:19:14Z",
-   "tried": "2026-12-25T02:19:14Z",
+   "good": "2026-12-25T05:29:08Z",
+   "tried": "2026-12-25T05:29:08Z",
    "error": "",
    "note": "",
    "limit": 74
   }
  },
- "at": "2026-12-25T05:09:29Z"
+ "at": "2026-12-25T05:29:08Z"
 }
