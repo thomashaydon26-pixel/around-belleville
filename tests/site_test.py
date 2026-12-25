@@ -62,10 +62,13 @@ def every_page(b, label, w, h, ua=None, phone=False, press=False):
     check(f'{label}: nothing scrolls sideways', not side, side)
     check(f'{label}: Lend a Hand stays hidden', not lend)
 
-def chrome(p): return p.chromium.launch(channel='chrome' if os.environ.get('CHROME_ONLY') else None)
+# The test browsers have no way onto the internet. Without this, Safari's engine sends one last visit count as a page closes,
+# after the tests have stopped catching them, and the real visitor counter counted it as a person.
+NOWHERE = {'server': 'http://127.0.0.1:9'}
+def chrome(p): return p.chromium.launch(channel='chrome' if os.environ.get('CHROME_ONLY') else None, proxy=NOWHERE)
 def engines(p):
     """Chrome's engine and Safari's. When Safari's could not be downloaded (CHROME_ONLY), Chrome stands in for it, so the site is still tested."""
-    return chrome(p), chrome(p) if os.environ.get('CHROME_ONLY') else p.webkit.launch()
+    return chrome(p), chrome(p) if os.environ.get('CHROME_ONLY') else p.webkit.launch(proxy=NOWHERE)
 def run(quick):
     d = (datetime.date.today() + datetime.timedelta(days=9)).isoformat(); E = json.loads((O / 'events.json').read_text())
     with sync_playwright() as p:
