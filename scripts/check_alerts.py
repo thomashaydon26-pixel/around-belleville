@@ -73,7 +73,9 @@ def clean(t):
     if len(t) > 700: t = t[:700].rsplit(' ', 1)[0] + ' … The rest of this message is on the City’s website.'
     return t
 
-path = Path(sys.argv[1]); old = json.loads(path.read_text()) if path.exists() else {'alerts': [], 'held': []}
+path = Path(sys.argv[1]); old = {'alerts': [], 'held': []}
+try: old = json.loads(path.read_text())
+except (FileNotFoundError, ValueError): pass         # nothing kept yet, or it is damaged: a real alert must still get through
 alerts, held, new_held = {}, [], 0
 for raw in ([Path(a).read_bytes() for a in sys.argv[2:]] or mailbox()):
     msg = email.message_from_bytes(raw, policy=email.policy.default)

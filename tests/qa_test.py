@@ -262,7 +262,7 @@ def N(ch, wk):
 
 if __name__ == '__main__':
     with sync_playwright() as p:
-        ch, wk = p.chromium.launch(), p.webkit.launch()
+        ch, wk = T.engines(p)
         for k, f in (('A', A), ('B', B), ('C', C), ('E', E_), ('P', P), ('F', F), ('H', H), ('K', K), ('N', N)):
             if want(k):
                 try: f(ch, wk)

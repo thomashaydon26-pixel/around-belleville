@@ -11,7 +11,7 @@ SAY = {'pizza box': 'paper green', 'Greasy pizza box': 'green', 'paint': 'haz', 
 def main():
     K = {v[0]: k for k, v in json.loads((T.O / 'bins.json').read_text())['kind'].items()}
     with sync_playwright() as p:
-        b = p.chromium.launch(); g = T.page(b, 390, 800, phone=True); g.fill('#ha', '24 Dunbar St'); g.keyboard.press('Enter'); g.wait_for_timeout(700)
+        b = T.chrome(p); g = T.page(b, 390, 800, phone=True); g.fill('#ha', '24 Dunbar St'); g.keyboard.press('Enter'); g.wait_for_timeout(700)
         g.click('.binb'); g.wait_for_timeout(500); T.check('The button in the garbage tile opens it, with common items to tap', g.is_visible('#bnq') and g.locator('.bnc button').count() == 6)
         for q, want in SAY.items():
             g.fill('#bnq', q); g.wait_for_timeout(30); r = [(li.locator('h3').inner_text(), K[li.locator('b').inner_text()]) for li in g.locator('.bnl li').all()]

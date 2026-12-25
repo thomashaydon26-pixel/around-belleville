@@ -26,6 +26,13 @@ def look():
     test('Daily update', status)
     test('Emergency alerts', lambda: '' if (h := hours(json.loads(get(RAW + 'alerts/alert.json'))['checked'])) < .75 else f'The mailbox was last read {h:.1f} hours ago')
     test('Weather, roads and news', lambda: '' if (h := hours(json.loads(get(RAW + 'today/today.json'))['at'])) < 2 else f'Last updated {h:.1f} hours ago')
+    def parts():
+        d = json.loads(get(RAW + 'today/today.json')); old = []
+        for k, n in dict(weather='weather', wx='weather warnings', roads='road closures', bus='school buses').items():
+            v = d.get(k) or {}; a = v.get('at') or v.get('lastUpdated')
+            if not a or hours(a) > 12: old.append(n)
+        return 'Could not be read for 12 hours or more: ' + ', '.join(old) + '. The page tells people to check the source' if old else ''
+    test('Parts of Today', parts)
     def buses():
         d = json.loads(get(BUS + 'buses.json')); b = json.loads(get(SITE + 'bus.json')); run = day.isoformat() not in b['off'] and 8 <= t.hour < 18
         return 'The live bus feed is not answering. Visitors see the timetable instead' if run and (not d['at'] or not d['buses']) else ''

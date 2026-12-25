@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     concurrency:
       group: live-checks
     env:
@@ -17,8 +17,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Get what is showing now
         run: |
-          if git fetch --depth=1 origin alerts 2>/dev/null; then git show FETCH_HEAD:alert.json > /tmp/alert.json; fi
-          if git fetch --depth=1 origin today 2>/dev/null; then git show FETCH_HEAD:today.json > /tmp/before.json; fi
+          if bash scripts/fetch.sh alerts; then git show FETCH_HEAD:alert.json > /tmp/alert.json; fi
+          if bash scripts/fetch.sh today; then git show FETCH_HEAD:today.json > /tmp/before.json; fi
       - name: Read the mailbox for emergency alerts
         id: mail
         if: vars.ALERTS_ON == 'yes'
@@ -41,14 +41,18 @@ jobs:
         run: python3 scripts/news_mail.py /tmp/mail
       - name: Read weather, buses, roads and news
         if: steps.due.outputs.due == 'yes'
-        run: python3 scripts/update_today.py /tmp/today.json /tmp/mail
+        run: |
+          python3 scripts/update_today.py /tmp/today.json /tmp/mail
+          python3 scripts/post.py carry /tmp/today.json /tmp/before.json
       - name: Add AI summaries
         if: steps.due.outputs.due == 'yes'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          python3 scripts/summarize.py /tmp/today.json /tmp/before.json
+          python3 scripts/summarize.py /tmp/today.json /tmp/before.json || echo "::warning::Summaries were skipped this time"
           bash scripts/post.sh today /tmp/today.json today.json
       - name: Report a mailbox problem
         if: always() && steps.mail.outputs.code != '' && steps.mail.outputs.code != '0'
-        run: exit 1
+        run: |      # 3: an email that needs a person to read it. Anything else is quiet until the mailbox has gone unread for an hour
+          if [ "${{ steps.mail.outputs.code }}" = 3 ]; then exit 1; fi
+          python3 scripts/post.py unread /tmp/alert.json

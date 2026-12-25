@@ -33,15 +33,15 @@ def main():
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8801), Stand).serve_forever, daemon=True).start()
     keep = tempfile.mkdtemp(); V = {'STATS_KEY': KEY, 'RESEND_KEY': 'stand-in', 'ANTHROPIC_API_KEY': 'stand-in', 'MAIL_URL': M + '/mail', 'AI_URL': M + '/ai', 'SITE_EVENTS': M + '/events.json', 'SITE_DATA': M}
     cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
-    w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
+    w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
     try:
         for _ in range(90):
             try: urllib.request.urlopen(U + '/event/open', timeout=2); break
             except Exception: time.sleep(1)
-        else: print('The worker did not start'); w.kill(); print(w.stdout.read()[-3000:]); return 1
+        else: print('The worker did not start'); os.killpg(w.pid, 9); print(w.stdout.read()[-3000:]); return 1
         run()
     finally:
-        w.terminate(); shutil.rmtree(keep, ignore_errors=True)
+        os.killpg(w.pid, 15); w.wait(20); shutil.rmtree(keep, ignore_errors=True)
     print(f'\n{len(fails)} failed' if fails else '\nAll worker tests passed'); return bool(fails)
 
 def run():

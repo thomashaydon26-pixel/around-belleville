@@ -44,10 +44,12 @@ def outlet(u):
     h = (urlparse(u).hostname or '').lower().removeprefix('www.')
     return next((n for k, n in OUTLET.items() if h == k or h.endswith('.' + k)), None) if u.startswith('https://') else None
 OTHER = re.compile(r'\bBelleville,? (Ill\w*|IL|N\.?J|New Jersey|Mich\w*|MI|Wis\w*|WI|Kan\w*|KS|Penn\w*|PA|Texas|TX)\b|\bBelleville (Street|St)\b|Cobourg|Kingston Police')
+MISS = []       # newsrooms that did not answer this time
 def feeds():
     for u, need in (('https://www.quintenews.com/feed/', False), ('https://www.inquinte.ca/feed/', True)):
-        try: items = list(X.fromstring(get(u)).iter('item'))
-        except Exception as e: print('news feed skipped:', urlparse(u).hostname, type(e).__name__); continue
+        try:
+            items = list(X.fromstring(get(u)).iter('item')); assert items, 'no stories'
+        except Exception as e: print('news feed skipped:', urlparse(u).hostname, type(e).__name__); MISS.append(outlet(u)); continue
         for i in items:
             t, s = txt(i.findtext('title')), txt(i.findtext('description')); c = [x.text for x in i.findall('category')]
             if 'Opinion' in c or t.upper().startswith('LOOKING BACK'): continue
@@ -74,5 +76,6 @@ if __name__ == '__main__':
     for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('bus', bus), ('news', lambda: news(sys.argv[2] if len(sys.argv) > 2 else None))):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
+    r['news_miss'] = MISS
     Path(sys.argv[1]).write_text(json.dumps(r, ensure_ascii=False, separators=(',', ':')))
-    print({k: (len(v['list']) if isinstance(v, dict) and 'list' in v else v if k in ('news', 'at') else bool(v)) for k, v in r.items()})
+    print({k: (len(v['list']) if isinstance(v, dict) and 'list' in v else v if k in ('news', 'at', 'news_miss') else bool(v)) for k, v in r.items()})

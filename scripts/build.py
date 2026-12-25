@@ -10,7 +10,7 @@ Without --all (a code change, not a timed run), anything refreshed in the last 3
 """
 import datetime as D, json, os, shutil, subprocess as S, sys, time, urllib.request
 from pathlib import Path
-R = Path(__file__).resolve().parent.parent; PUB = R / 'public'; KEEP = Path(sys.argv[1]); ALL = '--all' in sys.argv; TMP = Path('/tmp/build'); TMP.mkdir(exist_ok=True)
+R = Path(__file__).resolve().parent.parent; PUB = R / 'public'; KEEP = Path(sys.argv[1]); ALL = '--all' in sys.argv; TMP = Path(os.environ.get('BUILD_TMP', '/tmp/build')); TMP.mkdir(exist_ok=True, parents=True)
 NOW = D.datetime.now(D.timezone.utc); iso = lambda d: d.strftime('%Y-%m-%dT%H:%M:%SZ'); PY = sys.executable
 load = lambda p: json.loads(Path(p).read_text())
 
@@ -36,7 +36,10 @@ def bus():
     shutil.move(TMP / 'bus.json', PUB / 'bus.json'); left = (D.date.fromisoformat(d['end']) - NOW.date()).days
     return f'The timetable runs out in {left} days, on {d["end"]}' if left < 21 else ''
 def events():
-    keep = TMP / 'events-kept.json'; shutil.copy(KEEP / 'events-kept.json', keep) if (KEEP / 'events-kept.json').exists() else keep.unlink(missing_ok=True)
+    keep = TMP / 'events-kept.json'; keep.unlink(missing_ok=True)
+    try: load(KEEP / 'events-kept.json'); shutil.copy(KEEP / 'events-kept.json', keep)
+    except FileNotFoundError: pass
+    except ValueError: print('PROBLEM: what each events site gave last time is damaged. Starting again')
     out = run(PY, 'scripts/update_events.py', HAND, keep, PUB / 'events.json', *(['--join'] if JOIN else []), ok=(0, 3))
     n = sum(1 for e in load(PUB / 'events.json')['events'] for w in e['when'] if w[0] >= NOW.date().isoformat()); assert n >= 10, f'only {n} dates'
     shutil.copy(keep, KEEP / 'events-kept.json')
@@ -47,10 +50,14 @@ ONLY = '--police' in sys.argv     # a new police brief came out: update the poli
 JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74)]
 
 HAND = TMP / 'hand-events.json'; shutil.copy(PUB / 'events.json', HAND)   # the hand-made list, before it is joined with the rest
-KEEP.mkdir(exist_ok=True); st = load(KEEP / 'status.json') if (KEEP / 'status.json').exists() else {'jobs': {}}
+KEEP.mkdir(exist_ok=True)
+try: st = load(KEEP / 'status.json'); st['jobs']
+except Exception: st = {'jobs': {}}
 for f, name, fn, limit in JOBS:
     o = st['jobs'].get(f, {}); good = KEEP / f
-    if good.exists(): shutil.copy(good, PUB / f)
+    if good.exists():
+        try: load(good); shutil.copy(good, PUB / f)
+        except ValueError: print('PROBLEM: the kept copy of', f, 'is damaged. Starting from the one in the project')
     fresh = o.get('good') and not o.get('error') and NOW - D.datetime.fromisoformat(o['good'].replace('Z', '+00:00')) < D.timedelta(hours=3)
     if (o.get('good') and not o.get('error') and f not in ('police.json', 'notices.json')) if ONLY else fresh and not ALL:
         print('==', name, 'is kept' if ONLY else 'is fresh')

@@ -20,7 +20,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
@@ -32,7 +32,9 @@ jobs:
       - name: Get the last good copy of everything
         run: |
           mkdir -p /tmp/keep
-          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C /tmp/keep; fi
+          c=0; bash scripts/fetch.sh data || c=$?
+          if [ $c = 0 ]; then git archive FETCH_HEAD | tar -x -C /tmp/keep
+          elif [ $c != 2 ]; then echo "GitHub did not hand over the saved copies, so nothing was changed"; exit 1; fi      # 2: there are none yet
       - name: Update what is due. A source that fails keeps its last good copy
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -41,13 +43,15 @@ jobs:
         run: echo '{"alerts":"https://raw.githubusercontent.com/${{ github.repository }}/alerts/alert.json","today":"https://raw.githubusercontent.com/${{ github.repository }}/today/today.json","bus":"https://your-belleville-buses.ryan-c11.workers.dev/buses.json"}' > public/config.json
       - name: Make a page for each tab, and the site map for search engines
         run: python scripts/make_pages.py
+      - name: Check that broken sources never break the site
+        run: python tests/broken_test.py /tmp/keep
       - name: Check the whole site before it goes online
         run: python scripts/check_site.py
       - name: Open every page in real browsers (Chrome's and Safari's engines) before it goes online
         run: |
           pip install -q playwright==1.63.0
-          get() { timeout 240 python -m playwright install --with-deps chromium webkit > /dev/null; }
-          get || (echo "The browser download stalled, trying again" && sleep 10 && get)
+          bash scripts/get_browsers.sh
+          if [ -f /tmp/chrome_only ]; then echo 'CHROME_ONLY=1' >> "$GITHUB_ENV"; export CHROME_ONLY=1; fi
           python tests/site_test.py ${{ github.event_name != 'push' && 'quick' || '' }} || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py quick)
       - name: Test the event form, visit counter and dashboard code when it has changed
         if: github.event_name == 'push'
@@ -56,9 +60,10 @@ jobs:
         env:
           REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
         run: |
-          rm -rf /tmp/data && git clone -q --depth=20 --branch data "$REPO" /tmp/data 2>/dev/null || (mkdir -p /tmp/data && cd /tmp/data && git init -q -b data && git remote add origin "$REPO")
+          rm -rf /tmp/data; c=0; bash scripts/fetch.sh data || c=$?      # 2: there is no saved copy yet, so start one
+          if [ $c != 2 ]; then bash scripts/try.sh git clone -q --depth=20 --branch data "$REPO" /tmp/data; else (mkdir -p /tmp/data && cd /tmp/data && git init -q -b data && git remote add origin "$REPO"); fi
           cp /tmp/keep/*.json /tmp/data/ && cd /tmp/data && git add -A
-          git diff --cached --quiet || (git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && git push -q origin data)
+          git diff --cached --quiet || (git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && bash "$GITHUB_WORKSPACE/scripts/try.sh" git push -q origin data)
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

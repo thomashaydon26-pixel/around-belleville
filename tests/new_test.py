@@ -208,7 +208,7 @@ def V(b):
     ck('V2', 'Draft: vote, see results only afterwards, and it is remembered', not bad, bad)
 if __name__ == '__main__':
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = T.chrome(p)
         for f in (S, R, C, D, I, U, G, V):
             if not pick or f.__name__ in pick:
                 try: f(b)

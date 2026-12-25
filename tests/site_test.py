@@ -5,7 +5,7 @@ by a stand-in, so the result never depends on the weather office, the bus feed o
    python tests/site_test.py            everything
    python tests/site_test.py quick      skips the slow "each file missing" runs
 """
-import datetime, json, mimetypes, re, sys
+import datetime, json, mimetypes, os, re, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 O = Path(__file__).resolve().parent.parent / 'public'; SITE = 'https://yourbelleville.ca'; W = 'https://stand-in-worker.test'
@@ -32,7 +32,7 @@ def route(r):
         if n == S['fail'] or S['fail'] == 'ALL' and n.endswith('.json'): return r.abort()
         if n == 'config.json': return r.fulfill(body=json.dumps({'bus': W + '/buses.json'} if S['open'] else {}), content_type='application/json')
         if n == 'events.json' and S['events']: return r.fulfill(body=S['events'], content_type='application/json')
-        return r.fulfill(body=(O / n).read_bytes(), content_type=mimetypes.guess_type(n)[0] or 'text/plain') if (O / n).is_file() else r.fulfill(status=404)
+        return r.fulfill(body=(O / n).read_bytes(), content_type=mimetypes.guess_type(n)[0] or 'text/plain') if (O / n).is_file() else r.fulfill(status=404, body=(O / '404.html').read_bytes() if (O / '404.html').exists() else b'Not found', content_type='text/html')      # as GitHub does
     return r.abort()          # nothing else on the internet is reached
 
 def page(b, w, h, ua=None, phone=False, at='/'):
@@ -62,10 +62,14 @@ def every_page(b, label, w, h, ua=None, phone=False, press=False):
     check(f'{label}: nothing scrolls sideways', not side, side)
     check(f'{label}: Lend a Hand stays hidden', not lend)
 
+def chrome(p): return p.chromium.launch(channel='chrome' if os.environ.get('CHROME_ONLY') else None)
+def engines(p):
+    """Chrome's engine and Safari's. When Safari's could not be downloaded (CHROME_ONLY), Chrome stands in for it, so the site is still tested."""
+    return chrome(p), chrome(p) if os.environ.get('CHROME_ONLY') else p.webkit.launch()
 def run(quick):
     d = (datetime.date.today() + datetime.timedelta(days=9)).isoformat(); E = json.loads((O / 'events.json').read_text())
     with sync_playwright() as p:
-        ch = p.chromium.launch(); wk = p.webkit.launch()
+        ch, wk = engines(p)
         print('Every page, on phones and a computer')
         every_page(ch, 'Facebook on Android', UA['Facebook on Android'][1], UA['Facebook on Android'][2], UA['Facebook on Android'][0], True, press=True)
         every_page(wk, 'Facebook on iPhone (Safari engine)', UA['Facebook on iPhone'][1], UA['Facebook on iPhone'][2], UA['Facebook on iPhone'][0], True, press=True)
