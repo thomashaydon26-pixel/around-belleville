@@ -1,7 +1,8 @@
 """Rules for police requests for help: what gets on the Safety page and what never does."""
 import datetime as D, json, subprocess, sys, tempfile
 from pathlib import Path
-R = Path(__file__).resolve().parent.parent; T = D.date.today(); bad = 0
+from zoneinfo import ZoneInfo
+R = Path(__file__).resolve().parent.parent; T = D.datetime.now(ZoneInfo('America/Toronto')).date(); bad = 0
 def day(n): d = T - D.timedelta(days=n); return d.strftime('%B ') + str(d.day) + d.strftime(', %Y')
 def run(posts):
     X = '<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>' + ''.join(f'<item><title>{day(n)}</title><link>https://www.bellevilleps.ca/p{n}/</link><content:encoded><![CDATA[<h2>Between</h2><p>Belleville Police responded to 60 calls for service from 5:00 a.m. on {day(n+1)}, to 5:00 a.m. on {day(n)}.</p>' + ''.join(f'<h2>{h}</h2><p>{b}</p>' for h, b in S) + ']]></content:encoded></item>' for n, S in posts) + '</channel></rss>'
