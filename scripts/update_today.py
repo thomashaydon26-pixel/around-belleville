@@ -65,7 +65,7 @@ def google(folder):
 def news(folder=None):
     out, seen = [], set()
     for t, u, at, s in sorted([*feeds(), *(google(folder) if folder else [])], key=lambda x: x[2], reverse=True):
-        o = outlet(u); t = re.sub(r'\s+[-|]\s+[^-|]{3,40}$', '', t) if o and re.search(r'[-|]\s+' + re.escape(o) + r'\s*$', t, re.I) else t; k = re.sub(r'\W', '', t.lower())[:60]
+        o = outlet(u); t = re.sub(r'\s+[-|]\s+[^-|]{3,40}$', '', t) if o and re.search(r'[-|]\s+[^-|]*\b' + re.escape(o.split()[-1]) + r'\s*$', t, re.I) else t; k = re.sub(r'\W', '', t.lower())[:60]
         if not o or at < NOW - D.timedelta(days=4) or at > NOW + D.timedelta(hours=1) or SKIP.search(t + ' ' + s[:300]) or OTHER.search(t + ' ' + s) or k in seen: continue
         seen.add(k); out.append(dict(t=t[:160], u=u, o=o, at=Z(at)))
     return out[:5]

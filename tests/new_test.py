@@ -1,4 +1,4 @@
-"""Checks for police requests for help, roads, page links, Community Support, the bin lookup and voting.   python tests/new_test.py [S R C U G V]"""
+"""Checks for police requests for help, roads, page links, Community Support, the bin lookup and voting.   python tests/new_test.py [S R C D I U G V]"""
 import json, os, re, sys
 from pathlib import Path
 import qa_test as Q, site_test as T
@@ -80,19 +80,54 @@ def C(b):
         g = go(b, '/', w, 800, w < 901); g.add_style_tag(content='.top *{font-family:Verdana,"DejaVu Sans",sans-serif!important}' if w < 701 else '/**/'); g.wait_for_timeout(100); q = g.evaluate("(()=>{const a=[...document.querySelectorAll('.top nav a,.brand')].filter(e=>e.offsetParent).map(e=>[e.id||'brand',e.getBoundingClientRect()]);const o=[];for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i][1],q=a[j][1];if(p.right>q.left+1&&q.right>p.left+1&&p.bottom>q.top+1&&q.bottom>p.top+1)o.push(a[i][0]+'/'+a[j][0])}return[o,document.documentElement.scrollWidth-innerWidth]})()")
         if q[0] or q[1] > 0: bad.append((w, q))
     ck('C8', 'The menu fits without overlapping at 11 widths from 320 to 1024', not bad, bad)
+def D(b):
+    print('D. Design review fixes'); bad = []
+    for w in (360, 390, 768, 1024, 1280):
+        for at, sel in (('/politics/', '#la li'), ('/politics/', '#gi li'), ('/safety/', '#spl li')):
+            g = go(b, at, w, 900, w < 901, files={'police.json': POL}); g.wait_for_timeout(300); L = g.locator(sel)
+            for k in range(L.count()):
+                e = L.nth(k)
+                if not e.is_visible() or not e.locator('button.gb').count(): continue
+                e.scroll_into_view_if_needed(); x = e.bounding_box(); g.mouse.click(x['x'] + 40, x['y'] + x['height'] / 2); g.wait_for_timeout(120)
+                if not g.evaluate("(()=>{const d=document.getElementById('dlg'),o=d.open;if(o)d.close();return o})()"): bad.append((w, sel, k))
+            g.context.close()
+    ck('D1', 'Tapping the words of a decision, a date, or a police request opens it, not only the arrow', not bad, bad)
+    g = go(b, '/politics/', 768, 1024); ck('D2', 'Tablets: no empty headings over the votes', g.evaluate("(()=>{const h=document.querySelector('#vt thead');return !h||h.getBoundingClientRect().height<=2})()"))
+    bad = []
+    for w in (901, 1024, 1100, 1199, 1280):
+        g = go(b, '/', w, 900, False); Q.addr(g, '24 Dunbar St'); g.wait_for_timeout(300)
+        x = g.evaluate("[...document.querySelectorAll('#ycl a')].filter(a=>a.scrollWidth>a.clientWidth+1||a.getBoundingClientRect().right>innerWidth).map(a=>a.textContent)")
+        if x or '<wbr>@' not in g.inner_html('#ycl'): bad.append((w, x))
+        g.context.close()
+    ck('D3', 'Councillor emails fit and break only before the @', not bad, bad)
+    g = go(b, '/buses/', when='2026-12-25T04:00:00Z'); t = g.inner_text('body'); ck('D4', 'With no buses out, the Buses page gives one clear answer', 'No buses right now.' in t and 'start again' in t and 'Live bus locations' not in t and 'Times marked' not in t and 'By the timetable, not live' not in t, t[:300])
+def I(b):
+    print('I. Ideas from the design review'); bad = []
+    for w, h in ((701, 900), (768, 1024), (820, 1180), (844, 390), (900, 700)):
+        g = go(b, '/events/', w, h); y = g.evaluate("document.querySelector('#evv .ev').getBoundingClientRect().top"); n = g.locator('#evv .ev').count()
+        g.click('#pw'); g.wait_for_timeout(200); g.click('#sw_ [data-k="all"]'); g.wait_for_timeout(200); g.is_visible('#sw_ .go') and g.click('#sw_ .go'); g.wait_for_timeout(300); m = g.locator('#evv .ev').count()
+        g.click('#pt2'); g.wait_for_timeout(200); o = g.evaluate("[...document.querySelectorAll('#st_ .ty button')].filter(b=>{const s=b.querySelector('svg')?.getBoundingClientRect(),r=document.createRange();const l=[...b.childNodes].filter(x=>x.nodeName!=='svg').at(-1);r.selectNodeContents(l);const t=r.getBoundingClientRect();return s&&t.right>s.left+1&&t.bottom>s.top+1&&t.top<s.bottom-1}).map(b=>b.textContent)")
+        if y > 380 or m <= n or o or g.errors or g.evaluate(T.WIDE) > 0: bad.append((w, y, n, m, o, g.errors))
+        g.set_viewport_size(dict(width=1280, height=900)); g.wait_for_timeout(400)
+        if g.is_visible('#ph') or not g.is_visible('#cal') or not g.is_visible('#q'): bad.append((w, 'widening loses the calendar'))
+        g.context.close()
+    ck('I1', 'Tablets: events start near the top, When and What work, and nothing overlaps', not bad, bad)
+    bad = [t for t in ('/', '/buses/', '/politics/', '/safety/', '/help/') for w in (390, 768) if go(b, t, w, 900).is_visible('#ph')]; ck('I2', 'When and What show only on Events', not bad, bad)
+    g = go(b, '/'); g.fill('#ha', '100 Cannifton Rd N'); g.wait_for_timeout(400); ck('I3', 'An address we do not have: the reason comes before the suggestions', 'We don’t have' in g.inner_text('#hm') and g.locator('#hd button').count() > 0 and g.evaluate("document.getElementById('hm').getBoundingClientRect().bottom<=document.getElementById('hd').getBoundingClientRect().top+1"))
+    Q.addr(g, '24 Dunbar St'); g.click('#plw'); g.wait_for_timeout(200); t = dlgt(g); ck('I4', 'Snow plowing explains itself and links to the City', 'cul-de-sac' in t and 'secondary route' in t and not Q.BAD.search(t) and g.locator('#dlg a[href*="winter-control-and-plowing"]').count() == 1, t[:200])
 def U(b):
-    print('U. Contact Us'); bad = []; axe = []
+    print('U. Contact Us'); T.S['hits'].clear(); bad = []; axe = []
     for w, ph, dark in ((320, True, 0), (390, True, 1), (820, True, 0), (1280, False, 0)):
         g = go(b, '/events/', w, 800, ph, dark=bool(dark)); a = g.locator('footer a[href="/contact/"]'); a.click(); g.wait_for_timeout(500)
         if g.inner_text('h1') != 'Contact Us' or g.input_value('#p') != 'Events': bad.append((w, 'link or page', g.url, g.input_value('#p')))
         g.evaluate("(()=>{window.M=[];document.addEventListener('click',e=>{const a=e.target.closest('a[href^=mailto]');if(a){M.push(a.href);e.preventDefault()}},true)})()")
         g.click('.go'); 
         if g.evaluate('M.length') or 'tell us' not in g.inner_text('#e') or g.evaluate('document.activeElement.id') != 'w': bad.append((w, 'empty report'))
-        g.fill('#w', 'The map & list are blank?\nTry "Dundas" #1 <b>é</b>'); g.click('.go'); m = g.evaluate('M'); from urllib.parse import unquote
-        if len(m) != 1 or 'to=' in m[0] or not m[0].startswith('mailto:yourcommunitydashboard@gmail.com?subject=Bug%20report%3A%20Events&body=') or 'The map & list are blank?\nTry "Dundas" #1 <b>é</b>' not in unquote(m[0]) or 'Device: ' not in unquote(m[0]) or not g.is_visible('#d'): bad.append((w, 'email', m))
+        g.fill('#w', 'The map & list are blank?\nTry "Zebrafish" #1 <b>é</b>'); g.click('.go'); m = g.evaluate('M'); from urllib.parse import unquote
+        if len(m) != 1 or 'to=' in m[0] or not m[0].startswith('mailto:yourcommunitydashboard@gmail.com?subject=Bug%20report%3A%20Events&body=') or 'The map & list are blank?\nTry "Zebrafish" #1 <b>é</b>' not in unquote(m[0]) or 'Device: ' not in unquote(m[0]) or not g.is_visible('#d'): bad.append((w, 'email', m))
         sm = g.evaluate("[...document.querySelectorAll('a,button,select,textarea')].filter(e=>e.offsetParent&&!e.closest('#d p')&&e.getBoundingClientRect().height<43.5).map(e=>e.textContent)")
         if sm or g.evaluate(T.WIDE) > 0 or g.errors: bad.append((w, sm, g.evaluate(T.WIDE), g.errors))
-        if [u for u in g.out if 'Dundas' in u] or T.S['hits'] and 'Dundas' in json.dumps(T.S['hits']): bad.append((w, 'sent somewhere'))
+        if [u for u in g.out if 'Zebrafish' in u] or T.S['hits'] and 'Zebrafish' in json.dumps(T.S['hits']): bad.append((w, 'sent somewhere'))
         if Q.AXE.exists(): g.add_script_tag(path=str(Q.AXE)); axe += g.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']}).then(r=>r.violations.map(x=>x.id+': '+x.nodes[0].target))")
     ck('U1', 'The footer link opens it, the page they came from is filled in, and the report is ready to send', not bad, bad); ck('U2', 'It passes the accessibility check, light and dark', not axe, axe)
     g = go(b, '/contact/'); ck('U3', 'Opened directly it still works, and it is on the site map', g.input_value('#p') == 'Not sure' and '/contact/' in (T.O / 'sitemap.xml').read_text())
@@ -141,7 +176,7 @@ def V(b):
 if __name__ == '__main__':
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for f in (S, R, C, U, G, V):
+        for f in (S, R, C, D, I, U, G, V):
             if not pick or f.__name__ in pick:
                 try: f(b)
                 except Exception as e: ck(f.__name__ + '!', 'group crashed', False, repr(e)[:500])
