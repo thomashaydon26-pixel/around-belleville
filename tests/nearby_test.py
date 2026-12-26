@@ -1,10 +1,10 @@
 """Tests for the Nearby Sites row and the links shown when a street is not found. The other sites are never contacted.
-   python tests/nearby_test.py [folder for pictures]"""
+   python tests/nearby_test.py [quick, or a folder for pictures]"""
 import re, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent)); import site_test as T
-fails = []; SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+fails = []; QUICK = 'quick' in sys.argv; SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 and not QUICK else None; SIZES = [(320, False), (1280, True)] if QUICK else [(w, d) for w in (320, 390, 768, 1280) for d in (False, True)]
 SITES = {'Your County': ('Prince Edward County', 'https://yourpec.ca', {'/buses/': '/transit/', '/trains/': '/transit/'})}      # what each live site should be, written out here on purpose
 PAGES = ('/', '/buses/', '/trains/', '/events/', '/politics/', '/safety/', '/help/', '/contact/', '/privacy/', '/no-such-page/')
 want = lambda n, p: SITES[n][1] + ('/' if p == '/no-such-page/' else SITES[n][2].get(p, p)); BOX = '#nbs a,.nf a'
@@ -16,8 +16,8 @@ def go(b, at, w=390, dark=False):
     g.route(re.compile(r'https://(yourpec|yourkingston)\.ca/.*'), lambda r: r.fulfill(body='arrived', content_type='text/html')); g.goto(T.SITE + at, wait_until='commit'); g.wait_for_timeout(1500); return g
 def run(b, e):
     print(e); bad = []; n = 0
-    for w in (320, 390, 768, 1280):
-        for dark in (False, True):
+    for w, dark in SIZES:
+        for _ in (1,):
             for p in PAGES:
                 g = go(b, p, w, dark); L = g.eval_on_selector_all(BOX, "a=>a.map(x=>{const r=x.getBoundingClientRect(),i=x.querySelector('img'),o=x.parentElement.getBoundingClientRect();return[x.querySelector('b').innerText,x.querySelector('span').innerText,x.href,r.height,r.width,o.width,i.naturalWidth,i.getBoundingClientRect().width===i.getBoundingClientRect().height,new URL(i.src).origin]})"); n += len(L)
                 top = g.evaluate("(()=>{const f=document.querySelector('footer');return f.firstElementChild.innerText.startsWith('Nearby Sites')})()")
@@ -28,7 +28,7 @@ def run(b, e):
                 if any('yourpec' in u or 'yourkingston' in u for u in g.asked): bad.append((w, p, 'asked the other site for something'))
                 if SHOTS and e == 'webkit' and p in ('/', '/contact/', '/no-such-page/') and w in (390, 1280): g.locator('footer').scroll_into_view_if_needed(); g.evaluate('scrollTo(0,document.body.scrollHeight)'); g.wait_for_timeout(200); g.screenshot(path=str(SHOTS / f"{p.strip('/').replace('/', '') or 'home'}-{w}-{'dark' if dark else 'light'}.png"))
                 g.context.close()
-    check(f'the row is right on every page, at 4 widths, light and dark ({n} buttons)', n == len(PAGES) * 8 * len(SITES) and not bad, bad[:4])
+    check(f'the row is right on every page, at {len(SIZES)} sizes and colours ({n} buttons)', n == len(PAGES) * len(SIZES) * len(SITES) and not bad, bad[:4])
     bad = []
     for p in PAGES:
         for s in SITES:
