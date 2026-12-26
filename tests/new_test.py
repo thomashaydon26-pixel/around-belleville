@@ -1,5 +1,5 @@
 """Checks for police requests for help, roads, page links, Community Support, the bin lookup and voting.   python tests/new_test.py [S R C D I U G V]"""
-import json, os, re, sys
+import datetime, json, os, re, sys
 from pathlib import Path
 import qa_test as Q, site_test as T
 from playwright.sync_api import sync_playwright
@@ -41,7 +41,9 @@ def S(b):
 def R(b):
     print('R. Roads, page links and folding sections'); r = []
     for w, h, ph in ((360, 640, True), (390, 800, True), (820, 1100, True), (1280, 900, False)):
-        g = go(b, '/', w, h, ph); Q.addr(g, '24 Dunbar St'); g.wait_for_timeout(500)
+        now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); td = json.loads((T.O / 'today.json').read_text()); td['at'] = now      # the saved sample is old, and the site rightly hides old road news
+        for k in ('wx', 'roads', 'bus'): td[k]['at'] = now
+        g = go(b, '/', w, h, ph, files={'today.json': td}); Q.addr(g, '24 Dunbar St'); g.wait_for_timeout(500)
         if g.locator('#tdb').count(): g.click('#tdb'); g.wait_for_timeout(300); t = dlgt(g); r.append((w, len(t) > 100 and not Q.BAD.search(t) and not re.search(r'\.\.|\s\.', t), t[:160])); Q.shut(g)
         if g.errors: r.append((w, False, g.errors))
     ck('R1', 'The Roads box opens a readable list at every size', r and all(x[1] for x in r), [x for x in r if not x[1]])

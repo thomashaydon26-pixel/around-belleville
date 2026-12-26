@@ -42,7 +42,7 @@ def page(b, w, h, ua=None, phone=False, at='/'):
 LONG = ('Bring a game or learn a new one. All ages welcome. ' * 12)[:490].strip() + ' End.'
 TYPE = "v=>{const q=document.getElementById('q');q.value=v;q.dispatchEvent(new Event('input',{bubbles:true}))}"
 WIDE = "document.documentElement.scrollWidth-innerWidth"
-SEEN = "[...document.querySelectorAll('body>.w:not(footer)')].filter(e=>!e.hidden&&e.id!=='alb').map(e=>e.innerText).join(' ')"
+SEEN = "[...document.querySelectorAll('body>.w:not(footer),main>.w')].filter(e=>!e.hidden&&e.id!=='alb').map(e=>e.innerText).join(' ')"
 
 def every_page(b, label, w, h, ua=None, phone=False, press=False):
     g = page(b, w, h, ua, phone); pressed = 0; short = []; odd = []; side = []
@@ -79,7 +79,7 @@ def run(quick):
         every_page(ch, 'Computer, Chrome engine', 1440, 850); every_page(wk, 'Computer, Safari engine', 1280, 800)
 
         print('Every tab has its own address')
-        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', events='ne', politics='np', safety='ny', help='nz')
+        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', trips='nb', events='ne', politics='np', safety='ny', help='nz')
         now_ = "[location.pathname+location.hash,document.querySelector('nav [aria-current]')?.id,document.title]"
         for label, b in (('Chrome engine', ch), ('Safari engine', wk)):
             bad = []

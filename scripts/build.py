@@ -10,6 +10,7 @@ Without --all (a code change, not a timed run), anything refreshed in the last 3
 """
 import datetime as D, json, os, shutil, subprocess as S, sys, time, urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 R = Path(__file__).resolve().parent.parent; PUB = R / 'public'; KEEP = Path(sys.argv[1]); ALL = '--all' in sys.argv; TMP = Path(os.environ.get('BUILD_TMP', '/tmp/build')); TMP.mkdir(exist_ok=True, parents=True)
 NOW = D.datetime.now(D.timezone.utc); iso = lambda d: d.strftime('%Y-%m-%dT%H:%M:%SZ'); PY = sys.executable
 load = lambda p: json.loads(Path(p).read_text())
@@ -44,10 +45,29 @@ def events():
     n = sum(1 for e in load(PUB / 'events.json')['events'] for w in e['when'] if w[0] >= NOW.date().isoformat()); assert n >= 10, f'only {n} dates'
     shutil.copy(keep, KEEP / 'events-kept.json')
     return 'Last good copy used for ' + out.split('NOTE: ')[-1].splitlines()[0] if 'NOTE: ' in out else ''
+def transit():
+    """Trains and out-of-town buses. Each company is read on its own, so one that fails keeps its last good times."""
+    T = TMP / 'transit'; shutil.rmtree(T, ignore_errors=True)
+    for op, u in (('via', 'https://www.viarail.ca/sites/all/files/gtfs/viarail.zip'), ('flix', 'https://gtfs.gis.flix.tech/gtfs_generic_us.zip'), ('quinte', 'https://files.mobilitydatabase.org/tld-4685/latest.zip'),
+                  ('rider/east.html', 'https://www.riderexpress.ca/en/public/routes/toronto---ottawa'), ('rider/west.html', 'https://www.riderexpress.ca/en/public/routes/ottowa---toronto'),
+                  *((f'mega/{n}.html', f'https://ca.megabus.com/route-guides/belleville-to-{p}-bus') for n, p in (('yorkdale', 'toronto-yorkdale'), ('pearson', 'toronto-airport-yyz'), ('mississauga', 'mississauga')))):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'YourBelleville/1.0 (+https://yourbelleville.ca)'}), timeout=90) as r: b = r.read()
+            f = T / op if '.' in op else T / f'{op}.zip'; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(b)
+            if '.' not in op: shutil.unpack_archive(f, T / op); f.unlink()
+        except Exception as x: print('PROBLEM:', op, str(x)[:120])
+    t0 = load(PUB / 'transit.json'); made = {k: v['made'] for k, v in t0['parts'].items()}
+    for v in t0['parts'].values(): v['made'] = ''          # filled in again only for the companies that could be read just now
+    (TMP / 'transit.json').write_text(json.dumps(t0, ensure_ascii=False)); T.mkdir(parents=True, exist_ok=True); run(PY, 'scripts/update_transit.py', T, TMP / 'transit.json')
+    t1 = load(TMP / 'transit.json'); d = t1['parts']; day = NOW.astimezone(ZoneInfo('America/Toronto')).date(); N = dict(via='VIA Rail', flix='FlixBus', quinte='Quinte Transit', rider='Rider Express', mega='Megabus')
+    old = [N[k] for k in N if not d[k]['made']]; assert len(old) < len(N), 'none of the train and bus timetables could be read'
+    for k in d: d[k]['made'] = d[k]['made'] or made[k]
+    (PUB / 'transit.json').write_text(json.dumps(t1, ensure_ascii=False, separators=(',', ':'))); ends = [f'{N[k]} on {d[k]["end"]}' for k in N if (D.date.fromisoformat(d[k]['end']) - day).days < 14]
+    return '. '.join(x for x in (old and 'Last good times used for ' + ', '.join(old), ends and 'Timetables running out: ' + ', '.join(ends)) if x)
 #      file            name                        updater   alert after this many hours without a good update
 JOIN = False
 ONLY = '--police' in sys.argv     # a new police brief came out: update the police files and keep the last good copy of the rest
-JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74)]
+JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('transit.json', 'Trains and out-of-town buses', transit, 170)]
 
 HAND = TMP / 'hand-events.json'; shutil.copy(PUB / 'events.json', HAND)   # the hand-made list, before it is joined with the rest
 KEEP.mkdir(exist_ok=True)

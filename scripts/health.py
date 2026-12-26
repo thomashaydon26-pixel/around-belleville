@@ -37,6 +37,9 @@ def look():
         d = json.loads(get(BUS + 'buses.json')); b = json.loads(get(SITE + 'bus.json')); run = day.isoformat() not in b['off'] and 8 <= t.hour < 18
         return 'The live bus feed is not answering. Visitors see the timetable instead' if run and (not d['at'] or not d['buses']) else ''
     test('Live buses', buses)
+    def trains():      # only a to-do: the page shows the timetable without it, and the relay can be switched off on purpose in worker/trains.js
+        if 8 <= t.hour < 20 and not json.loads(get(BUS + 'trains.json'))['at']: todo['Live trains'] = 'VIA Rail\u2019s live trains are not coming through. Visitors see the timetable instead'
+    test('Live trains', trains)
     test('Visitor counter', lambda: '' if 'visitors' in get(BUS + 'stats') else 'The dashboard page came back wrong')
     def ahead():
         E = json.loads(get(SITE + 'events.json'))['events']; auto = ('Belleville Senators', 'Empire Theatre', 'Loyalist College', 'A resident')

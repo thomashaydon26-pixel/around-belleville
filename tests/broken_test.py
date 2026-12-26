@@ -25,7 +25,7 @@ case "$BREAK" in "empty page") ;; "wrong page") echo "<html><h1>Just a moment...
 def check(n, ok, got=''):
     print(('  ok    ' if ok else '  FAIL  ') + n + ('' if ok else f'   -> {str(got)[:400]}')); ok or fails.append(n)
 def count(p):
-    d = json.loads(Path(p).read_text()); return sum(len(e['when']) for e in d['events']) if 'events' in d else len(d.get('items') or d.get('pats') or [])
+    d = json.loads(Path(p).read_text()); return sum(len(e['when']) for e in d['events']) if 'events' in d else sum(len(x['trips']) for x in d['parts'].values()) if 'parts' in d else len(d.get('items') or d.get('pats') or [])
 with tempfile.TemporaryDirectory() as t:
     t = Path(t); (t / 'lib').mkdir(); (t / 'bin').mkdir(); (t / 'lib/sitecustomize.py').write_text(FAKE); (t / 'bin/curl').write_text(CURL); (t / 'bin/curl').chmod(0o755)
     old = {k: {'at': 'NOW', 'list': [], 'mark': 1} for k in ('wx', 'roads', 'bus')}; old['weather'] = {'lastUpdated': 'NOW', 'mark': 1}
@@ -36,10 +36,10 @@ with tempfile.TemporaryDirectory() as t:
         env = {**os.environ, 'PYTHONPATH': str(t / 'lib'), 'PATH': f'{t}/bin:' + os.environ['PATH'], 'BREAK': how, 'ONTARIO_511_KEY': 'x', 'COUNCIL_ON': '', 'ANTHROPIC_API_KEY': '', 'BUILD_TMP': str(t / 'tmp')}
         go = lambda *a: S.run([sys.executable, *map(str, a)], cwd=w, env=env, capture_output=True, text=True, timeout=300)
         p = go('scripts/build.py', k, '--all'); check('the update finishes', p.returncode == 0, (p.stdout + p.stderr)[-400:])
-        for f in ('police.json', 'events.json', 'bus.json'):
+        for f in ('police.json', 'events.json', 'bus.json', 'transit.json'):
             if (KEEP / f).exists():
                 a, b = count(KEEP / f), count(w / 'public' / f); check(f'{f} keeps its last good copy', b >= a * .8, (a, b))      # a few events end each day
-        st = json.loads((k / 'status.json').read_text())['jobs']; quiet = [v['name'] for v in st.values() if v['name'] in ('Police reports', 'Bus timetable', 'Events') and not (v.get('error') or v.get('note'))]
+        st = json.loads((k / 'status.json').read_text())['jobs']; quiet = [v['name'] for v in st.values() if v['name'] in ('Police reports', 'Bus timetable', 'Events', 'Trains and out-of-town buses') and not (v.get('error') or v.get('note'))]
         check('and the owner is told', not quiet, quiet)
         from datetime import datetime, timedelta, timezone
         at = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ'); (t / 'old.json').write_text(json.dumps(dict(at=at, news=[dict(t='A story', u='https://x.test/1', o='Quinte News', at=at)], **old)).replace('"NOW"', f'"{at}"'))
