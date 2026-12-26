@@ -2,44 +2,44 @@
  "jobs": {
   "police.json": {
    "name": "Police reports",
-   "good": "2026-12-26T16:53:04Z",
-   "tried": "2026-12-26T16:53:04Z",
+   "good": "2026-12-26T17:39:35Z",
+   "tried": "2026-12-26T17:39:35Z",
    "error": "",
    "note": "",
    "limit": 50
   },
   "notices.json": {
    "name": "Police notices",
-   "good": "2026-12-26T16:53:04Z",
-   "tried": "2026-12-26T16:53:04Z",
+   "good": "2026-12-26T17:39:35Z",
+   "tried": "2026-12-26T17:39:35Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "bus.json": {
    "name": "Bus timetable",
-   "good": "2026-12-26T16:53:04Z",
-   "tried": "2026-12-26T16:53:04Z",
+   "good": "2026-12-26T17:39:35Z",
+   "tried": "2026-12-26T17:39:35Z",
    "error": "",
    "note": "",
    "limit": 170
   },
   "events.json": {
    "name": "Events",
-   "good": "2026-12-26T16:53:04Z",
-   "tried": "2026-12-26T16:53:04Z",
+   "good": "2026-12-26T17:39:35Z",
+   "tried": "2026-12-26T17:39:35Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "transit.json": {
    "name": "Trains and out-of-town buses",
-   "good": "2026-12-26T16:53:04Z",
-   "tried": "2026-12-26T16:53:04Z",
+   "good": "2026-12-26T17:39:35Z",
+   "tried": "2026-12-26T17:39:35Z",
    "error": "",
    "note": "",
    "limit": 170
   }
  },
- "at": "2026-12-26T16:53:04Z"
+ "at": "2026-12-26T17:39:35Z"
 }
