@@ -80,3 +80,11 @@ print('Made', ', '.join(v[0] for v in pages.values()), 'and the site map')
 # the site's own logo on the pages that stand alone
 LOGO = re.search(r'class="brand"[^>]*>(<svg.*?</svg>)', base, re.S)[1]
 for f in ('privacy/index.html', 'contact/index.html', '404.html'): (P / f).write_text((P / f).read_text().replace('@LOGO@', LOGO))
+# the Nearby Sites row at the bottom of those pages, from the same list the site uses (NBS in public/index.html). A line starting with // is switched off.
+NBS = [json.loads('[' + ','.join(f'"{x}"' for x in m) + ']') for m in re.findall(r"^\['([^']+)','([^']+)','(https://[^']+)','([^']+)'", re.search(r'const NBS=\[\n(.*?)\n\]', base, re.S)[1], re.M)]
+assert NBS and all((P / i).exists() for *_, i in NBS), 'a nearby site has no icon'
+NCSS = '.nf{border-top:1px solid #ffffff2e;background:#0d5470;color:#fff;padding:24px 20px 32px}.nf nav{max-width:640px;margin:0 auto}.nf h2{font-size:18px;font-weight:600;margin:0 0 10px}.nf div{display:flex;flex-wrap:wrap;gap:8px}.nf a{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 18px 8px 8px;box-sizing:border-box;border:1px solid #ffffff70;border-radius:12px;color:#fff;text-decoration:none;font-size:15px;line-height:1.25;font-weight:400}.nf a:hover b{text-decoration:underline}.nf a:focus-visible{outline:3px solid #fff;outline-offset:2px}.nf b{display:block;font-size:17px;font-weight:600}.nf img{border-radius:10px;flex:none;box-shadow:0 0 0 1px #ffffff40}@media(max-width:560px){.nf a{width:100%}}'
+for f, at in (('privacy/index.html', '/privacy/'), ('contact/index.html', '/contact/'), ('404.html', '/')):
+    row = ''.join(f'<a href="{u}{at}"><img src="/{i}" alt="" width="48" height="48"><span><b>{q(n)}</b>{q(w)}</span></a>' for n, w, u, i in NBS)
+    t = (P / f).read_text(); assert t.count('</style></head>') == 1 and t.count('</main>') == 1
+    (P / f).write_text(t.replace('</style></head>', NCSS + ('.nf nav{max-width:560px}' if f == '404.html' else '') + '</style></head>').replace('</main>', f'</main><footer class="nf"><nav aria-label="Our nearby sites"><h2>Nearby Sites</h2><div>{row}</div></nav></footer>'))
