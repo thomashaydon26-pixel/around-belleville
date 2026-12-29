@@ -148,7 +148,7 @@ export async function evHandle(me, req, u) {
   if (p === '/ev/act') {                                          // the owner's decision, from the dashboard
     let b; try { b = JSON.parse(await req.text()); } catch { return J({}, 400); }
     const r = rows(sql, 'SELECT * FROM sub WHERE id=?', String(b.id || ''))[0]; if (!r) return J({ error: 'Not found' }, 404);
-    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); if (KINDS.includes(b.cat)) r.ev.cat = b.cat; sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
+    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); if (KINDS.includes(b.cat)) r.ev.cat = b.cat; for (const [k, n, min] of [['t', 80, 4], ['d', 500, 10], ['place', 80, 2]]) { const x = clean(b[k], n); if (x.length >= min) r.ev[k] = x; } sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
     else if (b.do === 'refuse' && r.state === 'wait') { sql.exec("UPDATE sub SET state='no',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'no', clean(b.why, 200), base); }
     else if (b.do === 'remove' && r.state === 'live') { sql.exec("UPDATE sub SET state='gone',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'gone', clean(b.why, 200), base); }
     else return J({ error: 'Nothing to do' }, 409);

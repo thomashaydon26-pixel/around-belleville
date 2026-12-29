@@ -90,7 +90,7 @@ def run():
     check('approving needs the password', call('/stats/event', {'id': r['id'], 'do': 'approve'}, {'origin': U})[0] == 401 and call('/stats/event', {'id': r['id'], 'do': 'approve'}, {'authorization': 'Bearer wrong-wrong-1', 'origin': U})[0] == 401)
     check('approving from another website is refused', call('/stats/event', {'id': r['id'], 'do': 'approve'}, {**A, 'origin': 'https://evil.example'})[0] == 405)
     check('still waiting after those tries', json.loads(call('/event/open')[1])['waiting'] == 1)
-    n = len(mails); check('the owner approves it', call('/stats/event', {'id': r['id'], 'do': 'approve', 'cat': 'Pets & animals'}, A)[0] == 200)
+    n = len(mails); check('the owner approves it', call('/stats/event', {'id': r['id'], 'do': 'approve', 'cat': 'Pets & animals', 't': 'Winter Craft Night'}, A)[0] == 200)
     L = json.loads(call('/events/added.json')[1]); check('now it is public', len(L) == 1 and L[0]['t'] == 'Winter Craft Night' and L[0]['org'] == 'Quinte Crafters', L)
     check('the owner can change the kind of event', L[0]['cat'] == 'Pets & animals', L[0]['cat'])
     check('a long description comes through whole', L[0]['d'] == ok['d'] and len(ok['d']) > 450, (len(L[0]['d']), len(ok['d'])))
