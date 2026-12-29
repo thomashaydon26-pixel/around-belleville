@@ -4,7 +4,7 @@
 // EVENTS_AUTO = "yes" lets the agent publish and refuse by itself. Without it, every event waits for the owner.
 import RULES from './moderation.js';
 export const TOWNS = ['Belleville', 'Trenton', 'Quinte West', 'Frankford', 'Stirling', 'Foxboro', 'Corbyville', 'Shannonville', 'Tyendinaga', 'Deseronto', 'Napanee', 'Picton', 'Wellington', 'Bloomfield', 'Prince Edward County', 'Brighton', 'Tweed', 'Madoc', 'Marmora'];
-export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Local business', 'Pets & animals', 'Other'];
+export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Pets & animals', 'Other'];
 const FROM = 'Your Belleville <events@yourbelleville.ca>', SITE = 'https://yourbelleville.ca', REPO = 'thomashaydon26-pixel/around-belleville';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -20,7 +20,7 @@ const whenText = w => w.map(([d, a, b]) => `${nice(d)}, ${hm(a)}${b ? ' to ' + h
 export function check(b, day = today()) {
   if (!b || typeof b !== 'object') return { error: 'Something went wrong. Please try again.' };
   if (b.website2) return { error: 'Something went wrong. Please try again.' };          // a hidden box that only robots fill in
-  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), when: [] };
+  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), biz: b.biz === true, when: [] };
   const who = { name: clean(b.name, 60), email: clean(b.email, 120).toLowerCase(), phone: clean(b.phone, 30), show: { name: false, email: false, phone: false } };
   if (ev.t.length < 4) return { error: 'Add the event name.' };
   if (!Array.isArray(b.when) || !b.when.length || b.when.length > 10) return { error: 'Add the date and start time. You can add up to 10 dates.' };
@@ -105,7 +105,7 @@ export const evInit = sql => sql.exec('CREATE TABLE IF NOT EXISTS sub(id TEXT PR
 export const evTidy = sql => { const now = Math.floor(Date.now() / 1000); sql.exec("DELETE FROM sub WHERE (state='new' AND t0<?) OR (state IN('no','gone') AND t0<?) OR last<?", now - 2 * 86400, now - 30 * 86400, today(-30)); };
 const open = env => !!env.RESEND_KEY;
 const rows = (sql, q, ...a) => [...sql.exec(q, ...a)].map(r => ({ ...r, ev: JSON.parse(r.ev), who: JSON.parse(r.who), rec: r.rec ? JSON.parse(r.rec) : null }));
-const pub = r => ({ id: 'res-' + r.id.slice(0, 10), t: r.ev.t, d: r.ev.d, cat: r.ev.cat, cost: r.ev.cost, place: r.ev.place, addr: r.ev.addr, town: r.ev.town, when: r.ev.when, link: r.ev.link, org: r.ev.org, pc: Object.fromEntries(Object.entries(r.who.show).filter(x => x[1]).map(([k]) => [k, r.who[k]])) });
+const pub = r => ({ id: 'res-' + r.id.slice(0, 10), t: r.ev.t, d: r.ev.d, cat: r.ev.cat, cost: r.ev.cost, place: r.ev.place, addr: r.ev.addr, town: r.ev.town, when: r.ev.when, link: r.ev.link, org: r.ev.org, ...(typeof r.ev.biz === 'boolean' ? { biz: r.ev.biz } : {}), pc: Object.fromEntries(Object.entries(r.who.show).filter(x => x[1]).map(([k]) => [k, r.who[k]])) });
 export const evList = sql => ({ wait: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='wait' ORDER BY t0"), live: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='live' AND last>=? ORDER BY last", today()) });
 
 // The owner's own copy of every record, for safekeeping. Links and place markers that could unlock a record are left out.
@@ -148,9 +148,10 @@ export async function evHandle(me, req, u) {
   if (p === '/ev/act') {                                          // the owner's decision, from the dashboard
     let b; try { b = JSON.parse(await req.text()); } catch { return J({}, 400); }
     const r = rows(sql, 'SELECT * FROM sub WHERE id=?', String(b.id || ''))[0]; if (!r) return J({ error: 'Not found' }, 404);
-    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); if (KINDS.includes(b.cat)) r.ev.cat = b.cat; for (const [k, n, min] of [['t', 80, 4], ['d', 500, 10], ['place', 80, 2]]) { const x = clean(b[k], n); if (x.length >= min) r.ev[k] = x; } sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
+    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); if (KINDS.includes(b.cat)) r.ev.cat = b.cat; if (typeof b.biz === 'boolean') r.ev.biz = b.biz; for (const [k, n, min] of [['t', 80, 4], ['d', 500, 10], ['place', 80, 2]]) { const x = clean(b[k], n); if (x.length >= min) r.ev[k] = x; } sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
     else if (b.do === 'refuse' && r.state === 'wait') { sql.exec("UPDATE sub SET state='no',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'no', clean(b.why, 200), base); }
     else if (b.do === 'remove' && r.state === 'live') { sql.exec("UPDATE sub SET state='gone',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'gone', clean(b.why, 200), base); }
+    else if (b.do === 'side' && r.state === 'live' && typeof b.biz === 'boolean') { r.ev.biz = b.biz; sql.exec('UPDATE sub SET ev=? WHERE id=?', JSON.stringify(r.ev), r.id); await start(env, 'daily.yml'); }     // moved between Community and Local Business. Nobody is emailed
     else return J({ error: 'Nothing to do' }, 409);
     return J({ ok: 1 });
   }

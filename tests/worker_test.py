@@ -93,6 +93,7 @@ def run():
     n = len(mails); check('the owner approves it', call('/stats/event', {'id': r['id'], 'do': 'approve', 'cat': 'Pets & animals', 't': 'Winter Craft Night'}, A)[0] == 200)
     L = json.loads(call('/events/added.json')[1]); check('now it is public', len(L) == 1 and L[0]['t'] == 'Winter Craft Night' and L[0]['org'] == 'Quinte Crafters', L)
     check('the owner can change the kind of event', L[0]['cat'] == 'Pets & animals', L[0]['cat'])
+    check('moving it to Local Business works, and needs the password', call('/stats/event', {'id': r['id'], 'do': 'side', 'biz': True}, {'origin': U})[0] == 401 and call('/stats/event', {'id': r['id'], 'do': 'side', 'biz': True}, A)[0] == 200 and json.loads(call('/events/added.json?m')[1])[0].get('biz') is True)
     check('a long description comes through whole', L[0]['d'] == ok['d'] and len(ok['d']) > 450, (len(L[0]['d']), len(ok['d'])))
     check('only the contact detail they chose is public', L[0]['pc'] == {'email': 'pat@example.com'} and '555' not in json.dumps(L) and 'Pat Example' not in json.dumps(L), L)
     check('they are emailed, with a private link to take it down', len(mails) == n + 1 and '/event/remove?id=' in mails[-1]['text'], mails[-1:])

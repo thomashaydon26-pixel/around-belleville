@@ -133,7 +133,7 @@ def join(hand, got):
         k = spot(dict(p=r['place'], s=r['addr'], c=r['town']), V, addr); w = [x for x in r['when'] if TODAY <= x[0] <= LAST]
         if not w or any(e['v'] == k and alike(e['t'], r['t']) and any(a[0] == b[0] and a[1] == b[1] for a in e['when'] for b in w) for e in E): continue
         cat = r['cat'] if r['cat'] in kinds else 'Other'
-        E.append(dict(id=r['id'], t=r['t'], v=k, cat=cat, cost=r['cost'], free=r['cost'].strip().lower() == 'free', d=r['d'], when=w, inn=None, fam=1 if cat == 'Kids & family' else 0, dated=0, note='', url=r['id'], src='A resident', also=[], link=r.get('link') or '', by=r['org'], pc=r.get('pc') or {})); log.append(r['t'])
+        E.append(dict(id=r['id'], t=r['t'], v=k, cat=cat, cost=r['cost'], free=r['cost'].strip().lower() == 'free', d=r['d'], when=w, inn=None, fam=1 if cat == 'Kids & family' else 0, dated=0, note='', url=r['id'], src='A resident', also=[], link=r.get('link') or '', by=r['org'], pc=r.get('pc') or {}, **({'biz': r['biz']} if 'biz' in r else {}))); log.append(r['t'])
     y = (NOW.date() - D.timedelta(days=1)).isoformat(); out = []
     for e in E:
         e['when'] = sorted((w for w in e['when'] if w[0] >= y), key=lambda w: (w[0], w[1]))

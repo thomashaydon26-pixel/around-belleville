@@ -11,7 +11,7 @@ for f in 'addr ask bus config crime days events help labels map near notices pol
 if not bad:
     need(len(J['addr']['a']) > 300, 'too few streets with addresses'); need(len(J['streets']) > 0, 'no street list')
     need(all(e['v'] in J['events']['venues'] and e['when'] and re.fullmatch(r'\d{4}-\d\d-\d\d', e['when'][0][0]) and re.fullmatch(r'\d\d:\d\d', e['when'][0][1]) for e in J['events']['events']), 'an event is missing its place or date')
-    KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Local business|Pets & animals|Other'.split('|')
+    KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Pets & animals|Other'.split('|')
     odd = {e['cat'] for e in J['events']['events']} - set(KINDS); need(not odd, f'an event has an unknown kind: {odd}')
     w = (P.parent / 'worker/events.js').read_text(); hh = (P / 'index.html').read_text(); need(all(f"'{k}'" in w and f"'{k}':[" in hh and f'<option>{k.replace("&", "&amp;")}</option>' in hh for k in KINDS), 'the kinds of event do not match between the site, the form and the worker')
     need(all(f"'{k}'" in (P.parent / 'worker/stats.html').read_text() for k in KINDS), 'the kinds of event do not match on the dashboard')
