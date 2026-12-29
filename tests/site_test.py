@@ -124,7 +124,7 @@ def run(quick):
         S['hits'].clear(); g = page(ch, 390, 800, phone=True, at='/?count=off'); g.evaluate("document.getElementById('ne').click()"); g.wait_for_timeout(300); g.evaluate("dispatchEvent(new Event('pagehide'))"); g.wait_for_timeout(200)
         check('“Don’t count my visits” is respected', not S['hits'], S['hits']); g.context.close()
         g = page(ch, 390, 800, phone=True, at='/#all-events'); form = g.evaluate("[...document.querySelectorAll('#ae_c option')].map(o=>o.textContent).slice(1).sort().join()"); tiles = g.evaluate("[...document.querySelectorAll('#cats button')].map(b=>b.dataset.c).filter(Boolean).sort().join()")
-        check('the kinds of event in the form match the tiles, with Other as a choice', form == tiles and 'Other' in form and form.count(',') == 10, (form, tiles)); g.context.close()
+        check('the kinds of event in the form match the tiles, with Other as a choice', form == tiles and 'Other' in form and form.count(',') == 12, (form, tiles)); g.context.close()
 
         print('Add an Event')
         S['open'] = True

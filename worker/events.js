@@ -4,7 +4,7 @@
 // EVENTS_AUTO = "yes" lets the agent publish and refuse by itself. Without it, every event waits for the owner.
 import RULES from './moderation.js';
 export const TOWNS = ['Belleville', 'Trenton', 'Quinte West', 'Frankford', 'Stirling', 'Foxboro', 'Corbyville', 'Shannonville', 'Tyendinaga', 'Deseronto', 'Napanee', 'Picton', 'Wellington', 'Bloomfield', 'Prince Edward County', 'Brighton', 'Tweed', 'Madoc', 'Marmora'];
-export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Other'];
+export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Local business', 'Pets & animals', 'Other'];
 const FROM = 'Your Belleville <events@yourbelleville.ca>', SITE = 'https://yourbelleville.ca', REPO = 'thomashaydon26-pixel/around-belleville';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -148,7 +148,7 @@ export async function evHandle(me, req, u) {
   if (p === '/ev/act') {                                          // the owner's decision, from the dashboard
     let b; try { b = JSON.parse(await req.text()); } catch { return J({}, 400); }
     const r = rows(sql, 'SELECT * FROM sub WHERE id=?', String(b.id || ''))[0]; if (!r) return J({ error: 'Not found' }, 404);
-    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
+    if (b.do === 'approve' && r.state === 'wait') { if (b.tidy) Object.assign(r.ev, r.rec?.fix || {}); if (KINDS.includes(b.cat)) r.ev.cat = b.cat; sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
     else if (b.do === 'refuse' && r.state === 'wait') { sql.exec("UPDATE sub SET state='no',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'no', clean(b.why, 200), base); }
     else if (b.do === 'remove' && r.state === 'live') { sql.exec("UPDATE sub SET state='gone',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'gone', clean(b.why, 200), base); }
     else return J({ error: 'Nothing to do' }, 409);

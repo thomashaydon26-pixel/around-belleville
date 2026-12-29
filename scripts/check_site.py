@@ -5,19 +5,22 @@ P = Path(__file__).resolve().parent.parent / 'public'; bad = []
 def need(ok, m):
     if not ok: bad.append(m)
 J = {}
-for f in 'addr ask bus config crime days events help labels map near notices police politics status streets sum today transit'.split():
+for f in 'addr ask bus config crime days events help labels map near notices police politics rec status streets sum today transit'.split():
     try: J[f] = json.loads((P / f'{f}.json').read_text())
     except Exception as x: bad.append(f'{f}.json: {x}')
 if not bad:
     need(len(J['addr']['a']) > 300, 'too few streets with addresses'); need(len(J['streets']) > 0, 'no street list')
     need(all(e['v'] in J['events']['venues'] and e['when'] and re.fullmatch(r'\d{4}-\d\d-\d\d', e['when'][0][0]) and re.fullmatch(r'\d\d:\d\d', e['when'][0][1]) for e in J['events']['events']), 'an event is missing its place or date')
-    KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Other'.split('|')
+    KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Local business|Pets & animals|Other'.split('|')
     odd = {e['cat'] for e in J['events']['events']} - set(KINDS); need(not odd, f'an event has an unknown kind: {odd}')
     w = (P.parent / 'worker/events.js').read_text(); hh = (P / 'index.html').read_text(); need(all(f"'{k}'" in w and f"'{k}':[" in hh and f'<option>{k.replace("&", "&amp;")}</option>' in hh for k in KINDS), 'the kinds of event do not match between the site, the form and the worker')
+    need(all(f"'{k}'" in (P.parent / 'worker/stats.html').read_text() for k in KINDS), 'the kinds of event do not match on the dashboard')
     need(len({e['id'] for e in J['events']['events']}) == len(J['events']['events']), 'two events share an id')
     need(len(J['help']['t']) >= 6 and all(x['s'] for x in J['help']['t']), 'a Help topic is empty'); need(len(J['politics']['council']) >= 9 and J['politics']['votes'], 'council is incomplete')
     need(len(J['bus']['pats']) >= 20 and len(J['bus']['stops']) > 150, 'the bus timetable is incomplete'); need({'alerts', 'today', 'bus'} <= set(J['config']), 'config.json is incomplete')
 if not bad:
+    K = {'public', 'family', 'adult', 'shinny', 'fshinny', 'yshinny', 'senior', 'fswim', 'pswim', 'lane', 'aswim'}; need(all(re.fullmatch(r'\d{4}-\d\d-\d\d', x[0]) and x[1] < x[2] and x[3] in K for k in ('skate', 'swim') for x in J['rec'][k]), 'a skating or swimming time does not add up')
+    C = J['politics'].get('compare'); need(not C or all(abs(sum(v) - 100) < .5 and len(v) == len(C['rows']) == len(C['why']) for v in [C['v']] + [c['v'] for c in C['cities']]), 'the budget comparison does not add up to $100')
     X = J['transit']['parts']; need(set(X) == {'via', 'flix', 'quinte', 'rider', 'mega'}, 'a train or bus company is missing')
     need(all(0 <= k < len(p['kinds']) for p in X.values() for k in p['day'].values()) and all(0 <= i < len(p['trips']) and 0 <= m < 1440 for p in X.values() for K in p['kinds'] for i, m in zip(K[::2], K[1::2])), 'a train or bus time does not add up')
     N = J['help']['new']; need(all(k in N['items'] for g in N['guides'] for _, L in g['g'] for k in L), 'a guide points to something missing')

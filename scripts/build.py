@@ -64,10 +64,13 @@ def transit():
     for k in d: d[k]['made'] = d[k]['made'] or made[k]
     (PUB / 'transit.json').write_text(json.dumps(t1, ensure_ascii=False, separators=(',', ':'))); ends = [f'{N[k]} on {d[k]["end"]}' for k in N if (D.date.fromisoformat(d[k]['end']) - day).days < 14]
     return '. '.join(x for x in (old and 'Last good times used for ' + ', '.join(old), ends and 'Timetables running out: ' + ', '.join(ends)) if x)
+def rec():
+    """Skating and swimming times from the City's booking pages."""
+    run(PY, 'scripts/update_rec.py', PUB / 'rec.json')
 #      file            name                        updater   alert after this many hours without a good update
 JOIN = False
 ONLY = '--police' in sys.argv     # a new police brief came out: update the police files and keep the last good copy of the rest
-JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('transit.json', 'Trains and out-of-town buses', transit, 170)]
+JOBS = [('police.json', 'Police reports', police, 50), ('notices.json', 'Police notices', notices, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('transit.json', 'Trains and out-of-town buses', transit, 170), ('rec.json', 'Skating and swimming', rec, 74)]
 
 HAND = TMP / 'hand-events.json'; shutil.copy(PUB / 'events.json', HAND)   # the hand-made list, before it is joined with the rest
 KEEP.mkdir(exist_ok=True)

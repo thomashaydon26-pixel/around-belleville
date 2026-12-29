@@ -80,10 +80,10 @@ SOURCES = {'senators': ('Belleville Senators', senators), 'empire': ('Empire The
 PLACES = [('kaf', 'kafana'), ('market', 'farmers.? market'), ('g121', 'gallery 121'), ('pin', 'pinnacle playhouse'), ('emp', 'empire theatre'), ('upf', 'upfront cafe'), ('wng', 'theatre in the wings'), ('gal', 'parrott'),
           ('lib', 'public library'), ('caa', 'caa arena|cibc place'), ('mey', 'meyers creek'), ('loy', 'loyalist college'), ('gln', 'glanmore'), ('jfp', 'jane forrester'), ('sig', 'signal brew'), ('qac', 'quinte arts council'), ('lan', r'the landing\b'), ('ppc', 'press play'), ('grk', 'greek hall'), ('tex', 'little texas')]
 CATS = [('Sports', r'\bvs\.?\b|hockey|basketball|volleyball|curling|\brace\b|wrestling'), ('Kids & family', r'storytime|babytime|\bkids?\b|\bfamily|toddler|children|youth|\bteens?\b'), ('Art & film', r'\bfilm|movie|screening|art show|exhibit|gallery'),
-        ('Health & outdoors', r'yoga|meditation|mobility|wellness|\bretreat|\bhike|\bwalk\b|fitness|pilates|blood donor'), ('Community & causes', r'fundrais|charity|\bgala\b|town hall|public meeting|volunteer|church|memorial|remembrance|(food|toy|blood) drive'),
+        ('Pets & animals', r'(?<!hot )\b(dogs?|cats?|pupp(y|ies)|kittens?|pets?|animal|humane society|doggie)\b(?! (house|days))'), ('Health & outdoors', r'yoga|meditation|mobility|wellness|\bretreat|\bhike|\bwalk\b|fitness|pilates|blood donor'), ('Community & causes', r'fundrais|charity|\bgala\b|town hall|public meeting|volunteer|church|memorial|remembrance|(food|toy|blood) drive'),
         ('Food & drink', r'\bdinner|supper|brunch|breakfast|\blunch|tasting|fondue|potluck|food (truck|fest)|cook-off'), ('Classes & talks', r'workshop|\bclass|lesson|learn|\btalk\b|lecture|open house|book club|\btour\b'), ('Seasonal & markets', r'market|festival|christmas|holiday|parade|savour|craft (show|sale)|halloween|easter|santa'),
         ('Music & shows', r'concert|\bband\b|singalong|tribute|\bplay\b|comedy|open mic|poetry|dance|music|live|symphony|choir|opera|theatre')]
-NEW = ('Food & drink', 'Health & outdoors', 'Community & causes')
+NEW = ('Pets & animals', 'Food & drink', 'Health & outdoors', 'Community & causes')
 HOME = dict(emp='Music & shows', pin='Music & shows', wng='Music & shows', g121='Art & film', gal='Art & film', lib='Classes & talks')
 STOP = set('a an the at in on of and with for by to play show night presents live new'.split())
 words = lambda t: {w for w in re.sub(r"[^a-z0-9 ]", ' ', t.lower().replace('’', '').replace("'", '')).split() if w not in STOP}
