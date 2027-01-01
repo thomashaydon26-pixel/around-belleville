@@ -2,52 +2,52 @@
  "jobs": {
   "police.json": {
    "name": "Police reports",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
    "note": "Police have not posted a report for 8 days",
    "limit": 50
   },
   "notices.json": {
    "name": "Police notices",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "bus.json": {
    "name": "Bus timetable",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
    "note": "",
    "limit": 170
   },
   "events.json": {
    "name": "Events",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
    "note": "",
    "limit": 74
   },
   "transit.json": {
    "name": "Trains and out-of-town buses",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
-   "note": "Last good times used for Megabus",
+   "note": "",
    "limit": 170
   },
   "rec.json": {
    "name": "Skating and swimming",
-   "good": "2027-01-01T10:34:40Z",
-   "tried": "2027-01-01T10:34:40Z",
+   "good": "2027-01-01T15:58:02Z",
+   "tried": "2027-01-01T15:58:02Z",
    "error": "",
    "note": "",
    "limit": 74
   }
  },
- "at": "2027-01-01T13:10:24Z"
+ "at": "2027-01-01T15:58:02Z"
 }
