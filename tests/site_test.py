@@ -83,7 +83,11 @@ def run(quick):
         now_ = "[location.pathname+location.hash,document.querySelector('nav [aria-current]')?.id,document.title]"
         for label, b in (('Chrome engine', ch), ('Safari engine', wk)):
             bad = []
+            g = page(b, 390, 800, phone=True, at='/budget/'); g.wait_for_timeout(900); x = g.evaluate(now_)   # opens the budget on the Politics page
+            if x[:2] != ['/politics/#politics-budget', 'np'] or g.errors or abs(g.evaluate("document.getElementById('politics-budget').getBoundingClientRect().top")) > 40: bad.append(('budget', x, g.errors))
+            g.context.close()
             for k, v in PG.items():
+                if k == 'budget': continue
                 g = page(b, 390, 800, phone=True, at=v[0]); x = g.evaluate(now_)
                 if x != [v[0], ids[k], v[2]] or g.errors or len(g.evaluate(SEEN)) < 400: bad.append((k, x, g.errors))
                 g.reload(); g.wait_for_timeout(900); x = g.evaluate(now_)

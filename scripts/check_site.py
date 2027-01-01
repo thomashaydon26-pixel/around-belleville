@@ -5,7 +5,7 @@ P = Path(__file__).resolve().parent.parent / 'public'; bad = []
 def need(ok, m):
     if not ok: bad.append(m)
 J = {}
-for f in 'addr ask bus config crime days events help labels map near notices police politics rec status streets sum today transit'.split():
+for f in 'addr ask bus config crime days events help labels map near notices police politics rec budget status streets sum today transit'.split():
     try: J[f] = json.loads((P / f'{f}.json').read_text())
     except Exception as x: bad.append(f'{f}.json: {x}')
 if not bad:
@@ -21,6 +21,11 @@ if not bad:
 if not bad:
     K = {'public', 'family', 'adult', 'shinny', 'fshinny', 'yshinny', 'senior', 'fswim', 'pswim', 'lane', 'aswim'}; need(all(re.fullmatch(r'\d{4}-\d\d-\d\d', x[0]) and x[1] < x[2] and x[3] in K for k in ('skate', 'swim') for x in J['rec'][k]), 'a skating or swimming time does not add up')
     C = J['politics'].get('compare'); need(not C or all(abs(sum(v) - 100) < .5 and len(v) == len(C['rows']) == len(C['why']) for v in [C['v']] + [c['v'] for c in C['cities']]), 'the budget comparison does not add up to $100')
+    spend = {x[3]: x for x in J['politics']['budget']['spend']}; A = J['budget']['areas']; need(set(A) == set(spend), 'the budget lines and the budget areas do not match')
+    for k, ds in A.items():   # every line must add up to its service, and every service to the City's total for the area
+        for i, c in ((1, 'a'), (2, 'b')):
+            need(abs(sum(d[c] for d in ds) - spend[k][i] * 1000) < 1000, f'the {k} budget does not add up to the City’s total')
+            need(all(abs(sum(l[i] for g in d['g'] for l in g.get('e', [])) - sum(l[i] for g in d['g'] for l in g.get('i', [])) - d[c]) < 3000 for d in ds), f'a service under {k} does not add up')
     X = J['transit']['parts']; need(set(X) == {'via', 'flix', 'quinte', 'rider', 'mega'}, 'a train or bus company is missing')
     need(all(0 <= k < len(p['kinds']) for p in X.values() for k in p['day'].values()) and all(0 <= i < len(p['trips']) and 0 <= m < 1440 for p in X.values() for K in p['kinds'] for i, m in zip(K[::2], K[1::2])), 'a train or bus time does not add up')
     N = J['help']['new']; need(all(k in N['items'] for g in N['guides'] for _, L in g['g'] for k in L), 'a guide points to something missing')

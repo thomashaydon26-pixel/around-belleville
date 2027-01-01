@@ -164,6 +164,12 @@ def P(ch, wk):
     ck('P1', f'All {len(Q["votes"])} council votes add up: nine seats, no name twice, result matches the count', not bad, bad[:6])
     cur = {c[0] for c in Q['council']}; term = Q['term']; bad = [(v['d'], v['h'][:40]) for v in Q['votes'] if v['d'] >= term and set(v['f'] + v['a'] + v['b']) != cur]; ck('P2', 'Votes since the new council took office name only the current council', not bad, bad)
     s = sum(x[1] for x in sum((p[1] for p in Q['parts'].values()), [])); g = go(ch, '/politics/', when='2026-12-24T09:00:00-05:00'); t = g.evaluate("[...document.querySelectorAll('#tm button[data-d]')].map(b=>+b.dataset.d)"); ck('P3', 'The $100 budget picture adds up to $100', sum(t) == 100, (t, sum(t)))
+    bad = []; BK = J('budget.json')['areas']
+    for k, ds in BK.items():
+        g.click(f'#bk [data-k="{k}"]'); g.wait_for_selector('.bd_'); g.evaluate("document.querySelectorAll('#dlg details').forEach(d=>d.open=true)"); t = g.inner_text('#dlg')
+        if g.locator('.bd_').count() != len(ds) or BAD.search(t) or not all(d['n'] in t for d in ds) or g.evaluate("document.getElementById('dlg').scrollWidth>document.getElementById('dlg').clientWidth+1"): bad.append(k)
+        g.click('#dlg .dh [data-x]')
+    ck('P3b', 'Every budget area opens line by line', not bad, bad)
     out = {}
     for x in ('250000', '$250,000', '0', '', 'abc', '-5', '1e9', '99999999999', '250000.55'): g.fill('#tv', x); g.wait_for_timeout(90); out[x] = g.inner_text('#to') + ' / ' + g.inner_text('#tx')
     a = Q['budget']['areas'][0]; e = round(a[2] - a[1]); ck('P4', 'The tax estimator is right for $250,000 and survives odd input', str(e) in out['250000'] and out['250000'] == out['$250,000'] and not any(BAD.search(o) for o in out.values()) and 'Enter' in out['0'] and 'Enter' in out['abc'], out)

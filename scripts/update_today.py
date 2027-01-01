@@ -37,7 +37,7 @@ def bus():
     return dict(at=Z(NOW), list=[dict(when=txt(str(r.get('AppliesTo'))), text=txt(str(r.get('Message')))[:400]) for r in rows])
 
 # Headlines often name people in crime, court and death stories, so those stories are left out.
-SKIP = re.compile(r"\b(charg\w+|arrest\w*|polic\w*|opp|rcmp|murder\w*|homicid\w*|manslaughter|assault\w*|death\w*|dead|deadly|fatal\w*|die[sd]?|dying|kill\w*|obituar\w*|funeral\w*|court\w*|guilty|sentenc\w*|trial|inmate|prison\w*|jail\w*|missing|stab\w*|shot|shooting\w*|gun\w*|weapon\w*|drug\w*|fentanyl|overdos\w*|traffick\w*|sex\w*|abuse\w*|violen\w*|impaired|suspect\w*|robber\w*|theft\w*|stolen|thie\w+|fraud\w*|crash\w*|collision\w*|victim\w*|suicid\w*|wanted|warrant\w*|crimestoppers|crime\w*)\b", re.I)
+SKIP = re.compile(r"\b(charg\w+|arrest\w*|polic\w*|opp|rcmp|murder\w*|homicid\w*|manslaughter|assault\w*|death\w*|dead|deadly|fatal\w*|die[sd]?|dying|kill\w*|obituar\w*|obits?|passed away|passing of|loving memory|celebration of life|survived by|funeral\w*|court\w*|guilty|sentenc\w*|trial|inmate|prison\w*|jail\w*|missing|stab\w*|shot|shooting\w*|gun\w*|weapon\w*|drug\w*|fentanyl|overdos\w*|traffick\w*|sex\w*|abuse\w*|violen\w*|impaired|suspect\w*|robber\w*|theft\w*|stolen|thie\w+|fraud\w*|crash\w*|collision\w*|victim\w*|suicid\w*|wanted|warrant\w*|crimestoppers|crime\w*)\b", re.I)
 # Google Alerts also picks up copycat and junk sites, so only these outlets are shown.
 OUTLET = {'quintenews.com': 'Quinte News', 'inquinte.ca': 'InQuinte', 'intelligencer.ca': 'The Intelligencer', 'countylive.ca': 'County Live', 'belleville.ca': 'City of Belleville', 'globalnews.ca': 'Global News', 'cbc.ca': 'CBC', 'ctvnews.ca': 'CTV News', 'thestar.com': 'Toronto Star', 'theglobeandmail.com': 'The Globe and Mail', 'thewhig.com': 'Kingston Whig-Standard', 'hpedsb.on.ca': 'HPEDSB', 'loyalistcollege.com': 'Loyalist College', 'quintehealth.ca': 'Quinte Health'}
 def outlet(u):
@@ -68,6 +68,7 @@ def news(folder=None):
     out, seen = [], set()
     for t, u, at, s in sorted([*feeds(), *(google(folder) if folder else [])], key=lambda x: x[2], reverse=True):
         o = outlet(u); t = re.sub(r'\s+[-|]\s+[^-|]{3,40}$', '', t) if o and re.search(r'[-|]\s+[^-|]*\b' + re.escape(o.split()[-1]) + r'\s*$', t, re.I) else t; k = re.sub(r'\W', '', t.lower())[:60]
+        if o == 'Quinte News' and not re.search(r'/20\d\d/\d\d/\d\d/', u): continue     # its obituaries have no date in the address. Its news stories always do
         if not o or at < NOW - D.timedelta(days=4) or at > NOW + D.timedelta(hours=1) or SKIP.search(t + ' ' + s[:300]) or OTHER.search(t + ' ' + s) or k in seen: continue
         seen.add(k); out.append(dict(t=t[:160], u=u, o=o, at=Z(at)))
     return out[:5]
