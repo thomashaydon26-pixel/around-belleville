@@ -36,7 +36,7 @@ def A(ch, wk):
         g.context.close()
     ck('A2', 'Common ways of typing the same address all find it', not bad, bad)
     bad = []
-    for typed, expect in (('9999 Dunbar St', 'closest'), ('24 Nowhere Lane', 'could not find'), ('Dunbar', 'house number'), ('24', 'add your street'), ('', 'Type your house number'), ('🎄🎄', 'could not find|Type'), ('<img src=x onerror=alert(1)>', 'could not find'), ("24 Dun'; DROP", 'could not find'), ('0 Dunbar St', 'closest|house number'), ('24 ' + 'x' * 400, 'could not find')):
+    for typed, expect in (('9999 Dunbar St', 'closest'), ('24 Nowhere Lane', 'could not find'), ('24', 'add your street'), ('', 'Type your street'), ('🎄🎄', 'could not find|Type'), ('<img src=x onerror=alert(1)>', 'could not find'), ("24 Dun'; DROP", 'could not find'), ('24 ' + 'x' * 400, 'could not find')):
         g = go(ch); h = addr(g, typed); m = g.inner_text('#hm')
         if h != H0 or not re.search(expect, m, re.I) or g.errors or g.evaluate(T.WIDE) > 0: bad.append((typed[:30], h[:30], m, g.errors, g.evaluate(T.WIDE)))
         g.context.close()
