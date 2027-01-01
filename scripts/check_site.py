@@ -26,6 +26,7 @@ if not bad:
         for i, c in ((1, 'a'), (2, 'b')):
             need(abs(sum(d[c] for d in ds) - spend[k][i] * 1000) < 1000, f'the {k} budget does not add up to the City’s total')
             need(all(abs(sum(l[i] for g in d['g'] for l in g.get('e', [])) - sum(l[i] for g in d['g'] for l in g.get('i', [])) - d[c]) < 3000 for d in ds), f'a service under {k} does not add up')
+    need(all(sum(l[i] for g in d['g'] for l in g.get(k, [])) == d[c] for d in J['budget']['water'] for i, c in ((1, 'a'), (2, 'b')) for k in 'ei') and all(abs(sum(d[c] for d in J['budget']['water']) - w * 1000) < 1 for c, w in zip('ab', J['politics']['budget']['water'])), 'the water and sewer budget does not add up')
     X = J['transit']['parts']; need(set(X) == {'via', 'flix', 'quinte', 'rider', 'mega'}, 'a train or bus company is missing')
     need(all(0 <= k < len(p['kinds']) for p in X.values() for k in p['day'].values()) and all(0 <= i < len(p['trips']) and 0 <= m < 1440 for p in X.values() for K in p['kinds'] for i, m in zip(K[::2], K[1::2])), 'a train or bus time does not add up')
     N = J['help']['new']; need(all(k in N['items'] for g in N['guides'] for _, L in g['g'] for k in L), 'a guide points to something missing')
