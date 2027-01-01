@@ -4,8 +4,9 @@
   roads    City of Belleville road closure layer (what the City's own closure map shows)
   bus      Tri-Board's public notices page (school days only)
   news     Quinte News and InQuinte public feeds, plus Google Alerts emails when a folder of them is given
+  crime    incidents from the same two newsrooms' police stories, for the Safety page (crime_news.py)
 Each part is separate: if one source fails, that part is left out and the site says to check the source. Nothing is guessed.
-Usage: python update_today.py out.json [folder of .eml files]
+Usage: python update_today.py out.json [folder of .eml files] [the last today.json]
 """
 import datetime as D, email, email.policy, html, json, re, sys, urllib.request, xml.etree.ElementTree as X
 from email.utils import parseaddr, parsedate_to_datetime
@@ -72,6 +73,9 @@ def news(folder=None):
         if not o or at < NOW - D.timedelta(days=4) or at > NOW + D.timedelta(hours=1) or SKIP.search(t + ' ' + s[:300]) or OTHER.search(t + ' ' + s) or k in seen: continue
         seen.add(k); out.append(dict(t=t[:160], u=u, o=o, at=Z(at)))
     return out[:5]
+def last(f):
+    try: return json.loads(Path(f).read_text()).get('crime')
+    except Exception: return None
 MON = {m: i + 1 for i, m in enumerate('january february march april may june july august september october november december'.split())}; TODAY = NOW.astimezone(ZoneInfo('America/Toronto')).date(); QM = {m[:3]: i for m, i in MON.items()}
 CITY = 'https://www.belleville.ca'
 def city_posts(page):
@@ -123,7 +127,7 @@ def river():
     return dict(at=Z(NOW), flood=min(filter(None, F), key=lambda x: rank.index(x['k']), default=None), low=low(qc_posts(get(QC + '/news/low-water-alerts-moira-river-lower/')), TODAY))
 if __name__ == '__main__':
     r = {'at': Z(NOW)}
-    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('bus', bus), ('water', water), ('burn', burn), ('river', river), ('news', lambda: news(sys.argv[2] if len(sys.argv) > 2 else None))):
+    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('bus', bus), ('water', water), ('burn', burn), ('river', river), ('crime', lambda: __import__('crime_news').read(last(sys.argv[3]) if len(sys.argv) > 3 else None)), ('news', lambda: news(sys.argv[2] if len(sys.argv) > 2 else None))):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
     r['news_miss'] = MISS

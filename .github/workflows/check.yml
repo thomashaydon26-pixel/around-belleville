@@ -42,7 +42,7 @@ jobs:
       - name: Read weather, buses, roads and news
         if: steps.due.outputs.due == 'yes'
         run: |
-          python3 scripts/update_today.py /tmp/today.json /tmp/mail
+          python3 scripts/update_today.py /tmp/today.json /tmp/mail /tmp/before.json
           python3 scripts/post.py carry /tmp/today.json /tmp/before.json
       - name: Add AI summaries
         if: steps.due.outputs.due == 'yes'

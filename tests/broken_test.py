@@ -28,7 +28,7 @@ def count(p):
     d = json.loads(Path(p).read_text()); return sum(len(e['when']) for e in d['events']) if 'events' in d else sum(len(x['trips']) for x in d['parts'].values()) if 'parts' in d else len(d['skate']) + len(d['swim']) if 'skate' in d else len(d.get('items') or d.get('pats') or [])
 with tempfile.TemporaryDirectory() as t:
     t = Path(t); (t / 'lib').mkdir(); (t / 'bin').mkdir(); (t / 'lib/sitecustomize.py').write_text(FAKE); (t / 'bin/curl').write_text(CURL); (t / 'bin/curl').chmod(0o755)
-    old = {k: {'at': 'NOW', 'list': [], 'mark': 1} for k in ('wx', 'roads', 'bus', 'water', 'burn', 'river')}; old['weather'] = {'lastUpdated': 'NOW', 'mark': 1}
+    old = {k: {'at': 'NOW', 'list': [], 'mark': 1} for k in ('wx', 'roads', 'bus', 'water', 'burn', 'river', 'crime')}; old['weather'] = {'lastUpdated': 'NOW', 'mark': 1}
     for how in ('no answer', 'dropped connection', 'error page', 'empty page', 'wrong page', 'empty list', 'empty record'):
         print(how[0].upper() + how[1:]); w, k = t / 's', t / 'k'; shutil.rmtree(w, ignore_errors=True); shutil.rmtree(k, ignore_errors=True); shutil.copytree(KEEP, k); w.mkdir()
         for d in ('scripts', 'data', 'public', 'worker'):
