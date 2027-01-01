@@ -79,7 +79,7 @@ def run(quick):
         every_page(ch, 'Computer, Chrome engine', 1440, 850); every_page(wk, 'Computer, Safari engine', 1280, 800)
 
         print('Every tab has its own address')
-        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', trips='nb', events='ne', politics='np', safety='ny', help='nz')
+        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', trips='nb', paths='nb', events='ne', politics='np', safety='ny', help='nz')
         now_ = "[location.pathname+location.hash,document.querySelector('nav [aria-current]')?.id,document.title]"
         for label, b in (('Chrome engine', ch), ('Safari engine', wk)):
             bad = []
