@@ -27,7 +27,7 @@ def topic(t, s='', cats=()):
             if r.search(text) and not (k and name == 'City Hall'): return name      # the City hosts many things that are not City Hall news
     return 'Community'
 def clean(t):
-    t = re.sub(r'^(?:UPDATED?|REOPENED|BREAKING)\s*[-–—:]\s*', '', re.sub(r'\s+', ' ', t).strip(), flags=re.I)
+    t = re.sub(r'^(?:UPDATED?|REOPENED|BREAKING)\s*[-–—:]\s*', '', re.sub(r'\s+([,.;:!?])', r'\1', re.sub(r'\s+', ' ', t)).strip(), flags=re.I)
     return re.sub(r'^LOOKING AHEAD\b', 'Looking Ahead', t)
 STOP = set('a an the and or of in on at to for from with by is are be has have after over new city belleville quinte local this that as its his her s'.split())
 words = lambda t: {w.rstrip('s') for w in re.findall(r'[a-z0-9]+', t.lower().replace('’', "'").replace("'s", '')) if w not in STOP}
@@ -41,7 +41,16 @@ def feed(url, pages):
         for i in X.fromstring(U.get(url + (f'?paged={p}' if p > 1 else ''))).iter('item'):
             c = [x.text for x in i.findall('category')]
             yield U.txt(i.findtext('title')), i.findtext('link').strip(), parsedate_to_datetime(i.findtext('pubDate')), U.txt(i.findtext('description')), c
+def sitemap(url):
+    """The Intelligencer's public list of its newest headlines. Only headline, time and link: its articles are never opened, and never sent to an AI."""
+    N = '{http://www.google.com/schemas/sitemap-news/0.9}'; M = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+    for i in X.fromstring(U.get(url)).iter(M + 'url'):
+        t, at = i.findtext(f'.//{N}title'), i.findtext(f'.//{N}publication_date')
+        if t and at: yield U.txt(t), i.findtext(M + 'loc').strip(), D.datetime.fromisoformat(at.replace('Z', '+00:00')), '', ['News']
 def found(folder, pages):
+    for u, f in (('https://www.intelligencer.ca/news-sitemap.xml', sitemap), ('https://globalnews.ca/tag/belleville/feed/', lambda u: feed(u, 1))):
+        try: yield from f(u)
+        except Exception as e: print('headlines skipped:', U.urlparse(u).hostname, type(e).__name__)
     for u in ('https://www.quintenews.com/feed/', 'https://www.inquinte.ca/feed/'):
         try: yield from feed(u, pages)
         except Exception as e: print('headlines skipped:', U.urlparse(u).hostname, type(e).__name__)

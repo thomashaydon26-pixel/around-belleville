@@ -19,6 +19,10 @@ A = H.read(dict(list=L), src=[], now=N + D.timedelta(days=1))['list']; ck('stori
 ck('and leave after a week', not H.read(dict(list=L), src=[], now=N + D.timedelta(days=8))['list'])
 ck('a second look adds nothing twice', H.read(dict(list=L), src=S, now=N)['list'] == L)
 ck('only the headline, time, topic and links are kept', all(set(x) == {'t', 'at', 'c', 'src'} for x in L)); ck('every topic has a place on the page', all(x in H.ORDER for x, _ in H.TOPICS))
+ck('no stray space before a comma', H.clean('Crash north of Belleville , Ont.') == 'Crash north of Belleville, Ont.')
+get = H.U.get; H.U.get = lambda u: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:n="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://www.intelligencer.ca/news/x/</loc><n:news><n:publication_date>2027-01-02T09:00:00-05:00</n:publication_date><n:title>Belleville council meets - again</n:title></n:news></url></urlset>'
+I = H.read(src=list(H.sitemap('x')), now=N)['list']; H.U.get = get; ck('The Intelligencer comes from its public list', [(x['t'], x['src'][0][0]) for x in I] == [('Belleville council meets - again', 'The Intelligencer')], I)
+import summarize; ck('its articles are never opened for a summary', summarize.story('https://www.intelligencer.ca/news/x/') == '')
 # the page itself, with made-up stories
 import json
 from playwright.sync_api import sync_playwright
