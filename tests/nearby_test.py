@@ -35,8 +35,8 @@ def run(b, e):
             g = go(b, p); g.locator(BOX, has_text=s).click(); g.wait_for_timeout(400); bad += [] if g.url == want(s, p) and g.inner_text('body') == 'arrived' else [(p, s, g.url)]; g.context.close()
     check('tapping each one from each page opens the right page', not bad, bad)
     g = go(b, '/'); bad = []
-    for i, p in (('nb', '/buses/'), ('hwd', '/trains/'), ('ne', '/events/'), ('np', '/politics/'), ('ny', '/safety/'), ('nz', '/help/'), ('nh', '/')):
-        g.click('#' + i); g.wait_for_timeout(500); bad += [(p, h) for s, h in zip(SITES, g.eval_on_selector_all('#nbs a', 'a=>a.map(x=>x.href)')) if h != want(s, p)]
+    for i, p in (('nw', '/news/'), ('nb', '/buses/'), ('hwd', '/trains/'), ('ne', '/events/'), ('np', '/politics/'), ('ny', '/safety/'), ('nz', '/help/'), ('nh', '/')):
+        g.click('#' + i); g.wait_for_timeout(500); bad += [(p, h) for s, h in zip(SITES, g.eval_on_selector_all('#nbs a', 'a=>a.map(x=>x.href)')) if h != want(s, '/' if p == '/news/' else p)]   # the sister sites have no News page yet, so home
     check('the links follow as people move between pages', not bad, bad); g.context.close()
     print('Street not found')
     say = 'We could not find that street in Belleville. Check the spelling, or try a nearby site: ' + ' or '.join(SITES) + '.'

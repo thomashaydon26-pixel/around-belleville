@@ -16,7 +16,7 @@ import json, os, re, sys, urllib.error, urllib.request
 from pathlib import Path
 from update_today import NOW, SKIP, get, html
 MODEL = 'claude-haiku-5-5'; URL = os.environ.get('AI_URL', 'https://api.anthropic.com/v1/messages')
-VERSION = 2                                    # raise this to have everything summarized again
+VERSION = 3                                    # raise this to have everything summarized again
 PER_RUN, PER_DAY = 6, 40                       # hard limits, so a mistake cannot run up a bill
 KEY = (os.environ.get('ANTHROPIC_API_KEY') or '').strip()
 WX = ['What to expect', 'When', 'Watch for', 'What to do']; NEWS = ['What happened', 'Good to know']
@@ -33,7 +33,7 @@ MORE = {'wx': ' This is an official weather notice. Keep words like "possible" a
 "One line" is one sentence of 15 words or fewer. "What to do" is the action the source gives, with any phone number, but no web address.
 "When" says when it happens or closes in the source's terms. "Last day" is only a full closing or event date written as YYYY-MM-DD, or an empty string if the source gives no exact date.
 You are not the police: write "Belleville Police ask" or "Belleville Police say" with a small a or s. If there is no real time or date, leave "When" empty.""",
-        'news': ' This is a news story. Do not name or describe any private person. Businesses, organizations and elected officials may be named.'}
+        'news': ' This is a news story. Name a person only if the story names them, and say only what the story says about them.'}
 def whash(t):
     n = 5381
     for c in ' '.join(t.split()): n = (n * 33 + ord(c)) & 0xffffffff
@@ -72,9 +72,9 @@ def problem(kind, keys, a, source):
 def story(u):
     """The words of a news story. Only the two outlets with public feeds are read."""
     if not re.match(r'https://www\.(inquinte\.ca|quintenews\.com)/\d{4}/', u): return ''
-    t = re.sub(r'(?is)<(script|style|nav|header|footer|aside|form|figcaption).*?</\1>', '', get(u))
+    t = re.sub(r'(?is)<(script|style|nav|header|footer|aside|form|figcaption).*?</\1>', '', re.split(r'class="[^"]*items-wrapper', get(u))[0])     # everything after that is a list of other stories
     P = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', p))).strip() for p in re.findall(r'(?is)<p[^>]*>(.*?)</p>', t)]
-    return '\n'.join(p for p in P if len(p) > 40 and 'outdated browser' not in p)
+    return '\n'.join(p for p in P if len(p) > 40 and 'outdated browser' not in p and not re.search(r'\b\d+[mhd] ago\b', p))
 
 def main(path, before):
     d = json.loads(Path(path).read_text()); o = {}
@@ -89,6 +89,10 @@ def main(path, before):
         t = a.get('alert_text_en') or ''
         if t and str(a.get('risk_colour_en') or '').lower() != 'red': jobs.append(('wxs', 'wx', WX, whash(t), lambda t=t: t))
     for n in d.get('news') or []: jobs.append(('nws', 'news', NEWS, n['u'], lambda u=n['u']: story(u)))
+    seen = {j[3] for j in jobs}
+    for n in (d.get('heads') or {}).get('list') or []:                     # the Local Headlines page. Police and safety stories are never summarized
+        u = next((u for _, u in n['src'] if re.match(r'https://www\.(inquinte\.ca|quintenews\.com)/', u)), None)
+        if u and u not in seen and n['c'] != 'Police and Safety': seen.add(u); jobs.append(('nws', 'news', NEWS, u, lambda u=u: story(u)))
     for box, kind, keys, key, src in jobs:
         if key in o.get(box, {}): out[box][key] = o[box][key]; continue
         if key in o.get('no', {}): no[key] = o['no'][key]; continue       # already tried; do not pay for it again

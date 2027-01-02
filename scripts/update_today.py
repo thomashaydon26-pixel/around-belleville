@@ -41,6 +41,7 @@ def bus():
 SKIP = re.compile(r"\b(charg\w+|arrest\w*|polic\w*|opp|rcmp|murder\w*|homicid\w*|manslaughter|assault\w*|death\w*|dead|deadly|fatal\w*|die[sd]?|dying|kill\w*|obituar\w*|obits?|passed away|passing of|loving memory|celebration of life|survived by|funeral\w*|court\w*|guilty|sentenc\w*|trial|inmate|prison\w*|jail\w*|missing|stab\w*|shot|shooting\w*|gun\w*|weapon\w*|drug\w*|fentanyl|overdos\w*|traffick\w*|sex\w*|abuse\w*|violen\w*|impaired|suspect\w*|robber\w*|theft\w*|stolen|thie\w+|fraud\w*|crash\w*|collision\w*|victim\w*|suicid\w*|wanted|warrant\w*|crimestoppers|crime\w*)\b", re.I)
 # Google Alerts also picks up copycat and junk sites, so only these outlets are shown.
 OUTLET = {'quintenews.com': 'Quinte News', 'inquinte.ca': 'InQuinte', 'intelligencer.ca': 'The Intelligencer', 'countylive.ca': 'County Live', 'belleville.ca': 'City of Belleville', 'globalnews.ca': 'Global News', 'cbc.ca': 'CBC', 'ctvnews.ca': 'CTV News', 'thestar.com': 'Toronto Star', 'theglobeandmail.com': 'The Globe and Mail', 'thewhig.com': 'Kingston Whig-Standard', 'hpedsb.on.ca': 'HPEDSB', 'loyalistcollege.com': 'Loyalist College', 'quintehealth.ca': 'Quinte Health'}
+FAR = {'Global News', 'CBC', 'CTV News', 'Toronto Star', 'The Globe and Mail', 'Kingston Whig-Standard'}
 def outlet(u):
     h = (urlparse(u).hostname or '').lower().removeprefix('www.')
     return next((n for k, n in OUTLET.items() if h == k or h.endswith('.' + k)), None) if u.startswith('https://') else None
@@ -53,7 +54,7 @@ def feeds():
         except Exception as e: print('news feed skipped:', urlparse(u).hostname, type(e).__name__); MISS.append(outlet(u)); continue
         for i in items:
             t, s = txt(i.findtext('title')), txt(i.findtext('description')); c = [x.text for x in i.findall('category')]
-            if 'Opinion' in c or t.upper().startswith('LOOKING BACK'): continue
+            if 'Opinion' in c or t.upper().startswith(('LOOKING BACK', 'WEEKEND SCHEDULE')): continue
             if 'Belleville' in t + ' ' + s or 'Belleville' in c: yield t, i.findtext('link').strip(), parsedate_to_datetime(i.findtext('pubDate')), s
 def google(folder):
     for p in sorted(Path(folder).glob('*.eml')):
@@ -70,11 +71,12 @@ def news(folder=None):
     for t, u, at, s in sorted([*feeds(), *(google(folder) if folder else [])], key=lambda x: x[2], reverse=True):
         o = outlet(u); t = re.sub(r'\s+[-|]\s+[^-|]{3,40}$', '', t) if o and re.search(r'[-|]\s+[^-|]*\b' + re.escape(o.split()[-1]) + r'\s*$', t, re.I) else t; k = re.sub(r'\W', '', t.lower())[:60]
         if o == 'Quinte News' and not re.search(r'/20\d\d/\d\d/\d\d/', u): continue     # its obituaries have no date in the address. Its news stories always do
+        if '/embed/' in u or (o in FAR and not re.search(r'Belleville|Quinte|Loyalist', t)): continue     # big outlets turn up for stories that only mention the name
         if not o or at < NOW - D.timedelta(days=4) or at > NOW + D.timedelta(hours=1) or SKIP.search(t + ' ' + s[:300]) or OTHER.search(t + ' ' + s) or k in seen: continue
         seen.add(k); out.append(dict(t=t[:160], u=u, o=o, at=Z(at)))
     return out[:5]
-def last(f):
-    try: return json.loads(Path(f).read_text()).get('crime')
+def last(f, k='crime'):
+    try: return json.loads(Path(f).read_text()).get(k)
     except Exception: return None
 MON = {m: i + 1 for i, m in enumerate('january february march april may june july august september october november december'.split())}; TODAY = NOW.astimezone(ZoneInfo('America/Toronto')).date(); QM = {m[:3]: i for m, i in MON.items()}
 CITY = 'https://www.belleville.ca'
@@ -127,7 +129,7 @@ def river():
     return dict(at=Z(NOW), flood=min(filter(None, F), key=lambda x: rank.index(x['k']), default=None), low=low(qc_posts(get(QC + '/news/low-water-alerts-moira-river-lower/')), TODAY))
 if __name__ == '__main__':
     r = {'at': Z(NOW)}
-    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('bus', bus), ('water', water), ('burn', burn), ('river', river), ('crime', lambda: __import__('crime_news').read(last(sys.argv[3]) if len(sys.argv) > 3 else None)), ('news', lambda: news(sys.argv[2] if len(sys.argv) > 2 else None))):
+    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('bus', bus), ('water', water), ('burn', burn), ('river', river), ('crime', lambda: __import__('crime_news').read(last(sys.argv[3]) if len(sys.argv) > 3 else None)), ('news', lambda: news(sys.argv[2] if len(sys.argv) > 2 else None)), ('heads', lambda: __import__('headlines').read(last(sys.argv[3], 'heads') if len(sys.argv) > 3 else None, sys.argv[2] if len(sys.argv) > 2 else None))):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
     r['news_miss'] = MISS

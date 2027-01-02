@@ -9,7 +9,7 @@ import datetime, json, mimetypes, os, re, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 O = Path(__file__).resolve().parent.parent / 'public'; SITE = 'https://yourbelleville.ca'; W = 'https://stand-in-worker.test'
-TABS = ('nh', 'nb', 'ne', 'np', 'ny', 'nz'); NAMES = dict(nh='My Street', nb='Buses', ne='Events', np='Politics', ny='Safety', nz='Help')
+TABS = ('nh', 'nw', 'nb', 'ne', 'np', 'ny', 'nz'); NAMES = dict(nh='My Street', nw='News', nb='Buses', ne='Events', np='Politics', ny='Safety', nz='Help')
 UA = {'Facebook on Android': ('Mozilla/5.0 (Linux; Android 13; SM-A536W; wv) AppleWebKit/537.36 Version/4.0 Chrome/120 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/500.0;]', 360, 680),
       'Facebook on iPhone': ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS]', 390, 700)}
 fails = []; S = dict(fail=None, events=None, open=False, hits=[], sent=[], flaky=0)
@@ -49,7 +49,7 @@ def every_page(b, label, w, h, ua=None, phone=False, press=False):
     for i in TABS:
         g.evaluate(f"document.getElementById('{i}').click()"); g.wait_for_timeout(700)
         t = g.evaluate(SEEN)
-        if len(t) < 400: short.append(f'{NAMES[i]} ({len(t)} letters)')
+        if len(t) < (40 if i == 'nw' else 400): short.append(f'{NAMES[i]} ({len(t)} letters)')
         if re.search(r'\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b', t): odd.append(NAMES[i] + ': ' + re.search(r'.{0,40}(\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b).{0,40}', t)[0])
         if press:                                                    # tap every button a visitor can see, once
             n = g.evaluate("(window._b=[...document.querySelectorAll('main button,.w button,header button,summary')].filter(e=>e.offsetParent&&e.id!=='cto')).length")
@@ -79,7 +79,7 @@ def run(quick):
         every_page(ch, 'Computer, Chrome engine', 1440, 850); every_page(wk, 'Computer, Safari engine', 1280, 800)
 
         print('Every tab has its own address')
-        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', buses='nb', trips='nb', paths='nb', events='ne', politics='np', safety='ny', help='nz')
+        PG = json.loads(re.search(r'id="pages">(.*?)</script>', (O / 'index.html').read_text(), re.S)[1]); ids = dict(home='nh', lnews='nw', buses='nb', trips='nb', paths='nb', events='ne', politics='np', safety='ny', help='nz')
         now_ = "[location.pathname+location.hash,document.querySelector('nav [aria-current]')?.id,document.title]"
         for label, b in (('Chrome engine', ch), ('Safari engine', wk)):
             bad = []
@@ -89,7 +89,7 @@ def run(quick):
             for k, v in PG.items():
                 if k == 'budget': continue
                 g = page(b, 390, 800, phone=True, at=v[0]); x = g.evaluate(now_)
-                if x != [v[0], ids[k], v[2]] or g.errors or len(g.evaluate(SEEN)) < 400: bad.append((k, x, g.errors))
+                if x != [v[0], ids[k], v[2]] or g.errors or len(g.evaluate(SEEN)) < (40 if k == 'lnews' else 400): bad.append((k, x, g.errors))
                 g.reload(); g.wait_for_timeout(900); x = g.evaluate(now_)
                 if x != [v[0], ids[k], v[2]]: bad.append(('reload ' + k, x))
                 g.context.close(); g = page(b, 390, 800, phone=True, at='/?g=test' + v[1]); x = g.evaluate(now_)
